@@ -1,9 +1,5 @@
 import { notFound } from "next/navigation";
-import { PortalHeader } from "@/components/PortalHeader";
-import { PortalFooter } from "@/components/PortalFooter";
-import { AuthFormClient } from "@/components/AuthFormClient";
-import { getSessionUser } from "@/lib/auth";
-import { getServerLocale } from "@/lib/i18n-server";
+import { RoleLoginClient } from "@/components/RoleLoginClient";
 
 export const dynamic = "force-dynamic";
 
@@ -23,13 +19,5 @@ export default async function LoginRolePage({
   const mappedRole = ROLE_PARAM_MAP[normalized];
   if (!mappedRole) notFound();
 
-  const [user, locale] = await Promise.all([getSessionUser(), getServerLocale()]);
-
-  return (
-    <>
-      <PortalHeader locale={locale} user={user} />
-      <AuthFormClient mode="login" role={mappedRole} locale={locale} />
-      <PortalFooter locale={locale} />
-    </>
-  );
+  return <RoleLoginClient role={mappedRole} />;
 }

@@ -1,11 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
-import { PortalHeader } from "@/components/PortalHeader";
-import { PortalFooter } from "@/components/PortalFooter";
-import { AuthFormClient } from "@/components/AuthFormClient";
-import { getSessionUser } from "@/lib/auth";
-import { getServerLocale } from "@/lib/i18n-server";
+import { Lock } from "lucide-react";
+import { RoleSignupClient } from "@/components/RoleSignupClient";
 
 export const dynamic = "force-dynamic";
 
@@ -16,40 +12,37 @@ export default async function SignupRolePage({
 }) {
   const { role } = await params;
   const normalized = role.toLowerCase();
-  const [user, locale] = await Promise.all([getSessionUser(), getServerLocale()]);
 
   if (normalized === "admin") {
     return (
-      <>
-        <PortalHeader locale={locale} user={user} />
-        <main className="flex-1 flex items-center justify-center px-4 py-12">
-          <div className="max-w-md w-full bg-white border border-red-200 rounded-lg p-6 text-center space-y-3 shadow-sm">
-            <ShieldAlert className="w-10 h-10 text-red-700 mx-auto" />
-            <h1 className="text-lg font-bold text-[#0b2545]">
-              Admin Self-Registration Disabled
-            </h1>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              MoES/IMD Nodal Administrator accounts are provisioned strictly by authorized IT
-              governance teams and cannot be created through public registration.
-            </p>
-            <div className="pt-2 flex justify-center gap-3">
-              <Link
-                href="/login/admin"
-                className="px-4 py-2 rounded-md bg-[#0b2545] text-white text-xs font-semibold"
-              >
-                Admin Sign In
-              </Link>
-              <Link
-                href="/"
-                className="px-4 py-2 rounded-md border border-slate-300 text-[#0b2545] text-xs font-semibold"
-              >
-                Home
-              </Link>
-            </div>
+      <main className="flex-1 flex items-center justify-center px-4 py-12">
+        <div className="max-w-md w-full bg-white border-2 border-[#1e293b] rounded-lg p-6 text-center space-y-3 shadow-xs">
+          <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6 text-[#1e293b]" />
           </div>
-        </main>
-        <PortalFooter locale={locale} />
-      </>
+          <h1 className="text-lg font-extrabold text-[#0c2d57]">
+            Internal Provisioning Only
+          </h1>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            MoES/IMD Nodal Administrator accounts cannot be created through public
+            registration (blocked with HTTP 403). Contact MoES IT Governance for access.
+          </p>
+          <div className="pt-2 flex justify-center gap-3">
+            <Link
+              href="/login/admin"
+              className="px-4 py-2 rounded-md bg-[#1e293b] text-white text-xs font-bold"
+            >
+              Admin Sign In
+            </Link>
+            <Link
+              href="/signup"
+              className="px-4 py-2 rounded-md border border-slate-300 text-[#0c2d57] text-xs font-semibold"
+            >
+              Back to /signup
+            </Link>
+          </div>
+        </div>
+      </main>
     );
   }
 
@@ -57,13 +50,5 @@ export default async function SignupRolePage({
     notFound();
   }
 
-  const mappedRole = normalized === "trainer" ? "TRAINER" : "TRAINEE";
-
-  return (
-    <>
-      <PortalHeader locale={locale} user={user} />
-      <AuthFormClient mode="signup" role={mappedRole} locale={locale} />
-      <PortalFooter locale={locale} />
-    </>
-  );
+  return <RoleSignupClient role={normalized === "trainer" ? "TRAINER" : "TRAINEE"} />;
 }

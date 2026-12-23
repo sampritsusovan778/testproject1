@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import { Inter, Noto_Sans_Devanagari } from "next/font/google";
+import { LanguageProvider } from "@/components/LanguageProvider";
+import { PortalHeader } from "@/components/PortalHeader";
+import { PortalFooter } from "@/components/PortalFooter";
+import { getSessionUser } from "@/lib/auth";
 import { getServerLocale } from "@/lib/i18n-server";
 import "./globals.css";
+
+export const dynamic = "force-dynamic";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -28,12 +34,16 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = await getServerLocale();
+  const [locale, user] = await Promise.all([getServerLocale(), getSessionUser()]);
 
   return (
     <html lang={locale} className={`${inter.variable} ${devanagari.variable}`}>
-      <body className="min-h-screen flex flex-col antialiased bg-[#f4f7fa] text-[#0b2545]">
-        {children}
+      <body className="min-h-screen flex flex-col antialiased bg-[#f8fafc] text-[#0c2d57]">
+        <LanguageProvider initialLocale={locale}>
+          <PortalHeader user={user} />
+          {children}
+          <PortalFooter />
+        </LanguageProvider>
       </body>
     </html>
   );

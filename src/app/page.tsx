@@ -1,5 +1,3 @@
-import { PortalHeader } from "@/components/PortalHeader";
-import { PortalFooter } from "@/components/PortalFooter";
 import { HomepageClient } from "@/components/HomepageClient";
 import { getHomepageData } from "@/lib/homepage";
 import { getSessionUser } from "@/lib/auth";
@@ -14,11 +12,5 @@ export default async function HomePage() {
     getServerLocale(),
   ]);
 
-  return (
-    <>
-      <PortalHeader locale={locale} user={user} />
-      <HomepageClient data={data} locale={locale} user={user} />
-      <PortalFooter locale={locale} />
-    </>
-  );
+  return <HomepageClient data={data} locale={locale} user={user} />;
 }

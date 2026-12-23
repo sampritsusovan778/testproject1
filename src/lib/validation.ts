@@ -154,9 +154,13 @@ export const signupSchema = z.object({
   password: z.string().min(8).max(128),
   division: z.string().trim().min(2).max(120),
   role: z.enum(["TRAINEE", "TRAINER"]),
+  cadre: z.string().trim().max(120).optional(),
   designation: z.string().trim().max(120).optional(),
   qualifications: z.string().trim().max(240).optional(),
   experienceYears: z.coerce.number().int().min(0).max(60).optional(),
+  bio: z.string().trim().max(1500).optional(),
+  subjectExpertiseTags: z.array(z.string().trim().min(1).max(60)).max(25).optional(),
+  skillsTags: z.array(z.string().trim().min(1).max(60)).max(25).optional(),
 });
 
 export const trainerProfileUpdateSchema = z.object({

@@ -1,6 +1,4 @@
 import { notFound, redirect } from "next/navigation";
-import { PortalHeader } from "@/components/PortalHeader";
-import { PortalFooter } from "@/components/PortalFooter";
 import { CertificateViewClient } from "@/components/trainee/CertificateViewClient";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
@@ -51,28 +49,24 @@ export default async function CertificatePage({
   if (!cert) notFound();
 
   return (
-    <>
-      <PortalHeader locale={locale} user={user} />
-      <CertificateViewClient
-        locale={locale}
-        cert={{
-          code: cert.code,
-          scorePct: cert.scorePct,
-          issuedAt: cert.issuedAt.toISOString(),
-          revokedAt: cert.revokedAt?.toISOString() ?? null,
-          traineeName: cert.trainee.name,
-          traineeCadre: cert.trainee.traineeProfile?.cadre ?? "",
-          traineeDesignation: cert.trainee.traineeProfile?.designation ?? "IMD Personnel",
-          traineeDivision: cert.trainee.division,
-          courseTitleEn: cert.course.titleEn,
-          courseTitleHi: cert.course.titleHi,
-          competencyCode: cert.course.competency.code,
-          competencyNameEn: cert.course.competency.nameEn,
-          competencyNameHi: cert.course.competency.nameHi,
-          trainerName: cert.course.trainer.name,
-        }}
-      />
-      <PortalFooter locale={locale} />
-    </>
+    <CertificateViewClient
+      locale={locale}
+      cert={{
+        code: cert.code,
+        scorePct: cert.scorePct,
+        issuedAt: cert.issuedAt.toISOString(),
+        revokedAt: cert.revokedAt?.toISOString() ?? null,
+        traineeName: cert.trainee.name,
+        traineeCadre: cert.trainee.traineeProfile?.cadre ?? "",
+        traineeDesignation: cert.trainee.traineeProfile?.designation ?? "IMD Personnel",
+        traineeDivision: cert.trainee.division,
+        courseTitleEn: cert.course.titleEn,
+        courseTitleHi: cert.course.titleHi,
+        competencyCode: cert.course.competency.code,
+        competencyNameEn: cert.course.competency.nameEn,
+        competencyNameHi: cert.course.competency.nameHi,
+        trainerName: cert.course.trainer.name,
+      }}
+    />
   );
 }

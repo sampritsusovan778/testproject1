@@ -454,7 +454,7 @@ export function AssessmentRunnerClient({
 
       {/* ACTIVE EXAM RUNNER */}
       {phase === "running" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="proctored-exam-protected grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-9 space-y-5">
             <div className="sticky top-16 z-30 bg-[#0b2545] text-white rounded-lg px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow">
               <h1 className="text-sm font-bold truncate">{title}</h1>

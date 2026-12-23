@@ -87,6 +87,7 @@ export function parseBreakdownMap(raw: unknown): Record<string, number> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const result: Record<string, number> = {};
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v !== "number" && typeof v !== "string") continue;
     const num = typeof v === "number" ? v : Number(v);
     if (!Number.isNaN(num) && Number.isFinite(num)) {
       result[k] = Math.max(0, Math.min(100, Math.round(num)));

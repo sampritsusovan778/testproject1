@@ -1,17 +1,15 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-moes-navy: #0b2545;
-  --color-moes-navy-dark: #07192f;
-  --color-moes-navy-light: #133c6b;
-  --color-imd-teal: #0e7490;
-  --color-imd-teal-bright: #0891b2;
-  --color-imd-sky: #e0f2fe;
+  --color-moes-navy: #0c2d57;
+  --color-moes-navy-dark: #081e3a;
+  --color-moes-blue: #154c8a;
+  --color-moes-saffron: #ea580c;
+  --color-moes-emerald: #15803d;
   --color-saffron: #ff9933;
   --color-india-green: #138808;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f4f7fa;
-  --color-border-subtle: #dbe3ec;
+  --color-surface: #f8fafc;
+  --color-border-subtle: #e2e8f0;
   --font-sans: var(--font-inter), var(--font-devanagari), "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
@@ -20,8 +18,8 @@ html {
 }
 
 body {
-  background-color: #f4f7fa;
-  color: #0b2545;
+  background-color: #f8fafc;
+  color: #0c2d57;
   font-family: var(--font-sans);
   overflow-x: hidden;
 }
@@ -37,10 +35,20 @@ body {
   );
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 .focus-ring {
   outline: none;
 }
 
 .focus-ring:focus-visible {
-  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0e7490;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #154c8a;
+}
+
+@media print {
+  .proctored-exam-protected {
+    display: none !important;
+  }
 }

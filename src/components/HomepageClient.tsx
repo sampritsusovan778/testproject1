@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Award,
+  Bell,
   BookOpen,
   Building2,
   Clock,
@@ -13,21 +14,25 @@ import {
   FolderOpen,
   GraduationCap,
   Layers,
+  Megaphone,
   Pin,
   Presentation,
   ShieldCheck,
+  Sparkles,
+  Trophy,
   UserCheck,
   Users,
 } from "lucide-react";
 import type { NoticeCategory } from "@prisma/client";
 import type { HomepagePayload } from "@/lib/homepage";
 import type { HeaderUser } from "@/components/PortalHeader";
+import { useLanguage } from "@/components/LanguageProvider";
 import { DICT, pickLocalized, type Locale } from "@/lib/i18n";
-import { formatDate, formatDuration } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 
 interface HomepageClientProps {
   data: HomepagePayload;
-  locale: Locale;
+  locale?: Locale;
   user: HeaderUser | null;
 }
 
@@ -41,20 +46,43 @@ const CATEGORY_ORDER: FilterCategory[] = [
   "NEW_CONTENT",
 ];
 
-function categoryStyle(cat: NoticeCategory): string {
+function categoryMeta(cat: NoticeCategory): {
+  classes: string;
+  icon: typeof Megaphone;
+} {
   switch (cat) {
     case "ANNOUNCEMENT":
-      return "bg-blue-50 text-blue-800 border-blue-200";
+      return {
+        classes: "bg-blue-50 text-[#154c8a] border-blue-200",
+        icon: Megaphone,
+      };
     case "NOTIFICATION":
-      return "bg-amber-50 text-amber-800 border-amber-200";
+      return {
+        classes: "bg-orange-50 text-[#ea580c] border-orange-200",
+        icon: Bell,
+      };
     case "ACHIEVEMENT":
-      return "bg-emerald-50 text-emerald-800 border-emerald-200";
+      return {
+        classes: "bg-emerald-50 text-[#15803d] border-emerald-200",
+        icon: Trophy,
+      };
     case "NEW_CONTENT":
-      return "bg-cyan-50 text-cyan-800 border-cyan-200";
+      return {
+        classes: "bg-slate-100 text-[#0c2d57] border-slate-300",
+        icon: Sparkles,
+      };
   }
 }
 
-export function HomepageClient({ data, locale, user }: HomepageClientProps) {
+function formatHours(minutes: number, locale: Locale): string {
+  const hrs = minutes / 60;
+  const formatted = hrs >= 1 ? `${hrs.toFixed(1).replace(/\.0$/, "")}` : `${minutes}`;
+  if (hrs >= 1) return locale === "hi" ? `${formatted} घं` : `${formatted} hrs`;
+  return locale === "hi" ? `${formatted} मि` : `${formatted} min`;
+}
+
+export function HomepageClient({ data, user }: HomepageClientProps) {
+  const { locale } = useLanguage();
   const dict = DICT[locale];
   const [activeCategory, setActiveCategory] = useState<FilterCategory>("ALL");
 
@@ -67,7 +95,7 @@ export function HomepageClient({ data, locale, user }: HomepageClientProps) {
     if (!user) {
       return {
         label: dict.hero.getStarted,
-        href: "/login/trainer",
+        href: "/login",
       };
     }
     if (user.approvalStatus !== "APPROVED") {
@@ -76,22 +104,9 @@ export function HomepageClient({ data, locale, user }: HomepageClientProps) {
         href: "/pending-approval",
       };
     }
-    if (user.role === "TRAINER") {
-      return {
-        label: dict.hero.openTrainer,
-        href: "/trainer",
-      };
-    }
-    if (user.role === "ADMIN") {
-      return {
-        label: dict.hero.openAdmin,
-        href: "/admin",
-      };
-    }
-    return {
-      label: dict.hero.openTrainee,
-      href: "/trainee",
-    };
+    if (user.role === "TRAINER") return { label: dict.hero.openTrainer, href: "/trainer" };
+    if (user.role === "ADMIN") return { label: dict.hero.openAdmin, href: "/admin" };
+    return { label: dict.hero.openTrainee, href: "/trainee" };
   })();
 
   const telemetryCards = [
@@ -99,54 +114,51 @@ export function HomepageClient({ data, locale, user }: HomepageClientProps) {
       label: dict.telemetry.publishedCourses,
       value: data.telemetry.publishedCourses,
       icon: BookOpen,
-      accent: "border-t-[#0b2545]",
     },
     {
       label: dict.telemetry.coreCompetencies,
       value: data.telemetry.coreCompetencies,
       icon: Compass,
-      accent: "border-t-[#0e7490]",
     },
     {
       label: dict.telemetry.approvedFaculty,
       value: data.telemetry.approvedFaculty,
       icon: Users,
-      accent: "border-t-[#138808]",
     },
     {
       label: dict.telemetry.libraryResources,
       value: data.telemetry.libraryResources,
       icon: FolderOpen,
-      accent: "border-t-[#ff9933]",
     },
   ];
 
   const lifecycleIcons = [UserCheck, Compass, Award, Building2];
 
   return (
-    <main className="flex-1">
-      {/* 1. HERO & WORKSPACE-AWARE BANNER */}
-      <section className="bg-[#0b2545] text-white border-b border-slate-700/60">
+    <main className="flex-1 bg-[#f8fafc]">
+      {/* 1. GRADIENT MISSION HERO + 2x2 GLASS LIVE DB TELEMETRY */}
+      <section className="bg-gradient-to-br from-[#0c2d57] via-[#133e75] to-[#1a5296] text-white border-b border-[#081e3a]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-white/10 border border-white/15 text-xs font-semibold text-cyan-200 tracking-wide">
-                <ShieldCheck className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-white/10 border border-white/20 text-xs font-semibold text-sky-100 tracking-wide">
+                <ShieldCheck className="w-3.5 h-3.5 text-orange-300" />
                 <span>{dict.hero.eyebrow}</span>
               </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-extrabold leading-tight tracking-tight text-white">
+              <h1 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold leading-tight tracking-tight text-white">
                 {dict.hero.headline}
               </h1>
 
-              <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
+              <p className="text-sm sm:text-base text-slate-100/90 leading-relaxed max-w-2xl">
                 {dict.hero.subhead}
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              {/* Primary Workspace-Aware CTA */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href={primaryCta.href}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-[#0e7490] hover:bg-[#0891b2] text-white text-sm font-semibold shadow-sm transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-[#ea580c] hover:bg-[#c2410c] text-white text-sm font-bold transition-colors shadow-sm"
                 >
                   <span>{primaryCta.label}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -155,21 +167,49 @@ export function HomepageClient({ data, locale, user }: HomepageClientProps) {
                   href="/verify"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-white/10 hover:bg-white/20 text-white border border-white/25 text-sm font-semibold transition-colors"
                 >
-                  <ShieldCheck className="w-4 h-4 text-cyan-300" />
+                  <ShieldCheck className="w-4 h-4 text-emerald-300" />
                   <span>{dict.hero.verifyCert}</span>
+                </Link>
+              </div>
+
+              {/* Inline Direct Portals Quick-Launch Pills */}
+              <div className="pt-2 flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-200 mr-1">
+                  {locale === "hi" ? "सीधे पोर्टल:" : "Direct Portals:"}
+                </span>
+                <Link
+                  href="/login/trainee"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-white transition-colors"
+                >
+                  <GraduationCap className="w-3.5 h-3.5 text-sky-200" />
+                  {locale === "hi" ? "प्रशिक्षु" : "Trainee"}
+                </Link>
+                <Link
+                  href="/login/trainer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ea580c]/25 hover:bg-[#ea580c]/40 border border-orange-300/40 text-xs font-semibold text-white transition-colors"
+                >
+                  <Presentation className="w-3.5 h-3.5 text-orange-200" />
+                  {locale === "hi" ? "प्रशिक्षक" : "Trainer"}
+                </Link>
+                <Link
+                  href="/login/admin"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/40 hover:bg-slate-900/60 border border-white/20 text-xs font-semibold text-slate-100 transition-colors"
+                >
+                  <Building2 className="w-3.5 h-3.5 text-slate-300" />
+                  {locale === "hi" ? "प्रशासक" : "Admin"}
                 </Link>
               </div>
             </div>
 
-            {/* Live DB-Backed Telemetry Panel */}
+            {/* 2x2 Translucent Glass Live DB Telemetry Panel */}
             <div className="lg:col-span-5">
-              <div className="bg-white/5 border border-white/15 rounded-lg p-5">
-                <div className="flex items-center justify-between gap-2 mb-4">
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-cyan-200">
+              <div className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-sky-100">
                     {dict.telemetry.heading}
                   </h2>
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#15803d]/80 text-white border border-emerald-300/40">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-200" />
                     LIVE DB
                   </span>
                 </div>
@@ -180,15 +220,13 @@ export function HomepageClient({ data, locale, user }: HomepageClientProps) {
                     return (
                       <div
                         key={item.label}
-                        className={`bg-white text-[#0b2545] rounded-md p-4 border border-slate-200 border-t-4 ${item.accent}`}
+                        className="rounded-md bg-white/10 border border-white/20 p-4 backdrop-blur-xs"
                       >
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <Icon className="w-4 h-4 text-[#0e7490]" />
-                        </div>
-                        <p className="text-2xl sm:text-3xl font-extrabold tabular-nums">
+                        <Icon className="w-4 h-4 text-orange-300 mb-2" />
+                        <p className="text-3xl font-extrabold text-white tabular-nums leading-none">
                           {item.value}
                         </p>
-                        <p className="text-[11px] font-semibold text-slate-600 mt-1 leading-snug">
+                        <p className="text-[11px] font-semibold text-sky-100/90 mt-1.5 leading-snug">
                           {item.label}
                         </p>
                       </div>
@@ -196,130 +234,40 @@ export function HomepageClient({ data, locale, user }: HomepageClientProps) {
                   })}
                 </div>
 
-                <p className="text-[11px] text-slate-300 mt-3">{dict.hero.liveDbNote}</p>
+                <p className="text-[11px] text-sky-100/80">{dict.hero.liveDbNote}</p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. ROLE-SEPARATED PORTAL ENTRY CARDS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-10">
-        <div className="bg-white rounded-lg border border-[#dbe3ec] shadow-sm p-6">
-          <div className="mb-5">
-            <h2 className="text-lg font-bold text-[#0b2545]">{dict.roles.heading}</h2>
-            <p className="text-sm text-slate-600 mt-1">{dict.roles.subhead}</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Trainee Card */}
-            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-5 flex flex-col justify-between hover:border-[#0e7490] transition-colors">
-              <div>
-                <div className="w-9 h-9 rounded-md bg-sky-100 text-[#0e7490] flex items-center justify-center mb-3">
-                  <GraduationCap className="w-5 h-5" />
-                </div>
-                <h3 className="font-bold text-[#0b2545] text-base">{dict.roles.traineeTitle}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed mt-1.5">
-                  {dict.roles.traineeDesc}
-                </p>
-              </div>
-              <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-200">
-                <Link
-                  href="/login/trainee"
-                  className="flex-1 text-center px-3 py-2 rounded-md bg-[#0b2545] hover:bg-[#133c6b] text-white text-xs font-semibold transition-colors"
-                >
-                  {dict.roles.signInAction}
-                </Link>
-                <Link
-                  href="/signup/trainee"
-                  className="px-3 py-2 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-[#0b2545] text-xs font-semibold transition-colors"
-                >
-                  {dict.roles.registerAction}
-                </Link>
-              </div>
-            </div>
-
-            {/* Trainer Card */}
-            <div className="rounded-lg border-2 border-[#0e7490]/50 bg-cyan-50/40 p-5 flex flex-col justify-between hover:border-[#0e7490] transition-colors">
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-9 h-9 rounded-md bg-[#0e7490] text-white flex items-center justify-center">
-                    <Presentation className="w-5 h-5" />
-                  </div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#0e7490]/10 text-[#0e7490]">
-                    Faculty Studio
-                  </span>
-                </div>
-                <h3 className="font-bold text-[#0b2545] text-base">{dict.roles.trainerTitle}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed mt-1.5">
-                  {dict.roles.trainerDesc}
-                </p>
-              </div>
-              <div className="flex items-center gap-2 mt-4 pt-3 border-t border-[#0e7490]/20">
-                <Link
-                  href="/login/trainer"
-                  className="flex-1 text-center px-3 py-2 rounded-md bg-[#0e7490] hover:bg-[#0891b2] text-white text-xs font-semibold transition-colors"
-                >
-                  {dict.roles.signInAction}
-                </Link>
-                <Link
-                  href="/signup/trainer"
-                  className="px-3 py-2 rounded-md border border-[#0e7490]/40 bg-white hover:bg-cyan-50 text-[#0b2545] text-xs font-semibold transition-colors"
-                >
-                  {dict.roles.registerAction}
-                </Link>
-              </div>
-            </div>
-
-            {/* Admin Card (No Self-Signup) */}
-            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-5 flex flex-col justify-between hover:border-[#0b2545] transition-colors">
-              <div>
-                <div className="w-9 h-9 rounded-md bg-[#0b2545] text-white flex items-center justify-center mb-3">
-                  <Building2 className="w-5 h-5" />
-                </div>
-                <h3 className="font-bold text-[#0b2545] text-base">{dict.roles.adminTitle}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed mt-1.5">
-                  {dict.roles.adminDesc}
-                </p>
-              </div>
-              <div className="mt-4 pt-3 border-t border-slate-200 space-y-2">
-                <Link
-                  href="/login/admin"
-                  className="block text-center px-3 py-2 rounded-md bg-[#0b2545] hover:bg-[#133c6b] text-white text-xs font-semibold transition-colors"
-                >
-                  {dict.roles.signInAction}
-                </Link>
-                <p className="text-[11px] text-center text-slate-500">
-                  {dict.roles.adminNoSignup}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. LIVE NOTICE BULLETIN (CMS FEED) */}
+      {/* 2. MoES/IMD LIVE NOTICE BULLETIN (3-COLUMN GRID) */}
       <section id="notices" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-2xl font-bold text-[#0b2545]">{dict.notices.heading}</h2>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#ea580c]">
+              {locale === "hi" ? "आधिकारिक CMS फ़ीड" : "Official CMS Feed"}
+            </p>
+            <h2 className="text-2xl font-extrabold text-[#0c2d57] mt-0.5">
+              {dict.notices.heading}
+            </h2>
             <p className="text-sm text-slate-600 mt-1">{dict.notices.subhead}</p>
           </div>
 
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Notice category filter">
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Notice filter">
             {CATEGORY_ORDER.map((cat) => {
-              const isActive = activeCategory === cat;
+              const active = activeCategory === cat;
               const label = cat === "ALL" ? dict.notices.all : dict.notices[cat];
               return (
                 <button
                   key={cat}
                   type="button"
                   role="tab"
-                  aria-selected={isActive}
+                  aria-selected={active}
                   onClick={() => setActiveCategory(cat)}
                   className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
-                    isActive
-                      ? "bg-[#0b2545] text-white border-[#0b2545]"
+                    active
+                      ? "bg-[#0c2d57] text-white border-[#0c2d57]"
                       : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"
                   }`}
                 >
@@ -335,8 +283,10 @@ export function HomepageClient({ data, locale, user }: HomepageClientProps) {
             {dict.notices.empty}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredNotices.map((notice) => {
+              const meta = categoryMeta(notice.category);
+              const CatIcon = meta.icon;
               const title = pickLocalized(locale, notice.titleEn, notice.titleHi);
               const body = pickLocalized(locale, notice.bodyEn, notice.bodyHi);
               const isExternal = notice.linkUrl?.startsWith("https://") ?? false;
@@ -344,46 +294,45 @@ export function HomepageClient({ data, locale, user }: HomepageClientProps) {
               return (
                 <article
                   key={notice.id}
-                  className={`bg-white rounded-lg border p-5 flex flex-col justify-between transition-shadow hover:shadow-sm ${
+                  className={`bg-white rounded-lg border p-5 flex flex-col justify-between transition-colors ${
                     notice.isPinned
-                      ? "border-[#0e7490] ring-1 ring-[#0e7490]/20"
-                      : "border-[#dbe3ec]"
+                      ? "border-[#ea580c] ring-1 ring-[#ea580c]/20"
+                      : "border-slate-200 hover:border-[#154c8a]"
                   }`}
                 >
                   <div>
-                    <div className="flex flex-wrap items-center gap-2 mb-2.5">
+                    <div className="flex flex-wrap items-center gap-2 mb-3">
                       {notice.isPinned && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-[#0b2545] text-white">
-                          <Pin className="w-3 h-3" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0c2d57] text-white text-[10px] font-bold uppercase tracking-wider">
+                          <Pin className="w-3 h-3 text-orange-300" />
                           {dict.notices.pinned}
                         </span>
                       )}
                       <span
-                        className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${categoryStyle(
-                          notice.category
-                        )}`}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${meta.classes}`}
                       >
+                        <CatIcon className="w-3 h-3" />
                         {dict.notices[notice.category]}
-                      </span>
-                      <span className="text-[11px] text-slate-500 ml-auto">
-                        {formatDate(notice.createdAt, locale)}
                       </span>
                     </div>
 
-                    <h3 className="text-base font-bold text-[#0b2545] leading-snug">{title}</h3>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mt-2">
+                    <h3 className="text-sm font-bold text-[#0c2d57] leading-snug">{title}</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed mt-2 line-clamp-4">
                       {body}
                     </p>
                   </div>
 
-                  {notice.linkUrl && (
-                    <div className="mt-4 pt-3 border-t border-slate-100">
-                      {isExternal ? (
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                      {formatDate(notice.createdAt, locale)}
+                    </span>
+                    {notice.linkUrl &&
+                      (isExternal ? (
                         <a
                           href={notice.linkUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0e7490] hover:text-[#0b2545] transition-colors"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#154c8a] hover:text-[#0c2d57]"
                         >
                           <span>{dict.notices.openLink}</span>
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -391,14 +340,13 @@ export function HomepageClient({ data, locale, user }: HomepageClientProps) {
                       ) : (
                         <Link
                           href={notice.linkUrl}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0e7490] hover:text-[#0b2545] transition-colors"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#154c8a] hover:text-[#0c2d57]"
                         >
                           <span>{dict.notices.openLink}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
-                      )}
-                    </div>
-                  )}
+                      ))}
+                  </div>
                 </article>
               );
             })}
@@ -406,12 +354,17 @@ export function HomepageClient({ data, locale, user }: HomepageClientProps) {
         )}
       </section>
 
-      {/* 4. FEATURED PUBLISHED IMD COURSES GRID */}
-      <section id="courses" className="bg-white border-y border-[#dbe3ec] py-12">
+      {/* 3. FEATURED PUBLISHED IMD COURSES (3-COLUMN GRID) */}
+      <section id="courses" className="bg-white border-y border-slate-200 py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
             <div>
-              <h2 className="text-2xl font-bold text-[#0b2545]">{dict.courses.heading}</h2>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#15803d]">
+                {locale === "hi" ? "प्रकाशित पाठ्यक्रम" : "Published Curriculum"}
+              </p>
+              <h2 className="text-2xl font-extrabold text-[#0c2d57] mt-0.5">
+                {dict.courses.heading}
+              </h2>
               <p className="text-sm text-slate-600 mt-1">{dict.courses.subhead}</p>
             </div>
             <p className="text-[11px] font-medium text-slate-500">
@@ -437,46 +390,48 @@ export function HomepageClient({ data, locale, user }: HomepageClientProps) {
                 return (
                   <article
                     key={course.id}
-                    className="rounded-lg border border-[#dbe3ec] bg-[#f8fafc] p-5 flex flex-col justify-between hover:border-[#0e7490] transition-colors"
+                    className="rounded-lg border border-slate-200 bg-[#f8fafc] p-5 flex flex-col justify-between hover:border-[#154c8a] transition-colors"
                   >
                     <div>
-                      <div className="flex items-start justify-between gap-2 mb-3">
-                        <span className="inline-block px-2 py-0.5 rounded bg-[#0b2545] text-white text-[10px] font-bold tracking-wider uppercase">
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <span className="inline-block px-2 py-0.5 rounded bg-[#0c2d57] text-white text-[10px] font-bold tracking-wider uppercase">
                           {course.competency.code}
                         </span>
-                        <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-slate-200/80 text-slate-700">
-                          {course.difficulty}
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                          {course.difficulty} · {formatHours(course.totalDurationMinutes, locale)}
                         </span>
                       </div>
 
-                      <p className="text-[11px] font-semibold text-[#0e7490] mb-1.5">
+                      <p className="text-[11px] font-semibold text-[#154c8a] mb-1">
                         {compName}
                       </p>
-                      <h3 className="text-base font-bold text-[#0b2545] leading-snug">{title}</h3>
+                      <h3 className="text-base font-bold text-[#0c2d57] leading-snug">
+                        {title}
+                      </h3>
                       <p className="text-xs text-slate-600 leading-relaxed mt-2 line-clamp-3">
                         {desc}
                       </p>
                     </div>
 
-                    <div className="mt-5 pt-3 border-t border-slate-200 space-y-2.5">
+                    <div className="mt-5 pt-3 border-t border-slate-200 space-y-2">
                       <div className="text-xs text-slate-700">
-                        <span className="font-semibold text-[#0b2545]">
+                        <span className="font-semibold text-[#0c2d57]">
                           {dict.courses.faculty}:{" "}
                         </span>
                         <span>{course.trainer.name}</span>
-                        <span className="block text-[11px] text-slate-500 mt-0.5 truncate">
+                        <span className="block text-[11px] text-slate-500 truncate mt-0.5">
                           {course.trainer.division}
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between text-xs font-semibold text-[#0b2545]">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Layers className="w-3.5 h-3.5 text-[#0e7490]" />
+                      <div className="flex items-center justify-between text-xs font-semibold text-[#0c2d57]">
+                        <span className="inline-flex items-center gap-1.5 tabular-nums">
+                          <Layers className="w-3.5 h-3.5 text-[#154c8a]" />
                           {course.moduleCount} {dict.courses.modules}
                         </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-[#0e7490]" />
-                          {formatDuration(course.totalDurationMinutes, locale)}
+                        <span className="inline-flex items-center gap-1.5 tabular-nums">
+                          <Clock className="w-3.5 h-3.5 text-[#15803d]" />
+                          {formatHours(course.totalDurationMinutes, locale)}
                         </span>
                       </div>
                     </div>
@@ -488,10 +443,15 @@ export function HomepageClient({ data, locale, user }: HomepageClientProps) {
         </div>
       </section>
 
-      {/* 5. 4-STEP CLOSED-LOOP CAPACITY LIFECYCLE */}
+      {/* 4. 4-STEP CLOSED-LOOP CAPACITY LIFECYCLE */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-[#0b2545]">{dict.lifecycle.heading}</h2>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#154c8a]">
+            {locale === "hi" ? "कार्यप्रणाली" : "End-to-End Architecture"}
+          </p>
+          <h2 className="text-2xl font-extrabold text-[#0c2d57] mt-0.5">
+            {dict.lifecycle.heading}
+          </h2>
           <p className="text-sm text-slate-600 mt-1">{dict.lifecycle.subhead}</p>
         </div>
 
@@ -501,15 +461,15 @@ export function HomepageClient({ data, locale, user }: HomepageClientProps) {
             return (
               <div
                 key={step.num}
-                className="bg-white rounded-lg border border-[#dbe3ec] p-5 relative"
+                className="bg-white rounded-lg border border-slate-200 border-t-4 border-t-[#0c2d57] p-5"
               >
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-extrabold tracking-widest px-2 py-0.5 rounded bg-[#e0f2fe] text-[#0e7490]">
+                  <span className="text-xs font-extrabold tracking-widest px-2 py-0.5 rounded bg-slate-100 text-[#154c8a] tabular-nums">
                     {step.num}
                   </span>
-                  <Icon className="w-4 h-4 text-[#0b2545]" />
+                  <Icon className="w-4 h-4 text-[#0c2d57]" />
                 </div>
-                <h3 className="text-sm font-bold text-[#0b2545]">{step.title}</h3>
+                <h3 className="text-sm font-bold text-[#0c2d57]">{step.title}</h3>
                 <p className="text-xs text-slate-600 leading-relaxed mt-1.5">{step.desc}</p>
               </div>
             );

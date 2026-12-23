@@ -1,6 +1,4 @@
 import { notFound, redirect } from "next/navigation";
-import { PortalHeader } from "@/components/PortalHeader";
-import { PortalFooter } from "@/components/PortalFooter";
 import { CoursePlayerClient } from "@/components/trainee/CoursePlayerClient";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
@@ -49,27 +47,23 @@ export default async function CoursePlayerPage({
   if (!course) notFound();
 
   return (
-    <>
-      <PortalHeader locale={locale} user={user} />
-      <CoursePlayerClient
-        locale={locale}
-        course={{
-          id: course.id,
-          titleEn: course.titleEn,
-          titleHi: course.titleHi,
-          descriptionEn: course.descriptionEn,
-          descriptionHi: course.descriptionHi,
-          difficulty: course.difficulty,
-          competency: course.competency,
-          trainer: course.trainer,
-          modules: course.modules,
-          linkedAssessments: course.assessments,
-        }}
-        initialEnrollment={enrollment}
-        initialCertificateCode={certificate?.code ?? null}
-        initialFeedback={feedback}
-      />
-      <PortalFooter locale={locale} />
-    </>
+    <CoursePlayerClient
+      locale={locale}
+      course={{
+        id: course.id,
+        titleEn: course.titleEn,
+        titleHi: course.titleHi,
+        descriptionEn: course.descriptionEn,
+        descriptionHi: course.descriptionHi,
+        difficulty: course.difficulty,
+        competency: course.competency,
+        trainer: course.trainer,
+        modules: course.modules,
+        linkedAssessments: course.assessments,
+      }}
+      initialEnrollment={enrollment}
+      initialCertificateCode={certificate?.code ?? null}
+      initialFeedback={feedback}
+    />
   );
 }

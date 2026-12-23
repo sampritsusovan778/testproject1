@@ -1,6 +1,4 @@
 import { redirect } from "next/navigation";
-import { PortalHeader } from "@/components/PortalHeader";
-import { PortalFooter } from "@/components/PortalFooter";
 import { TraineeWorkspaceClient } from "@/components/trainee/TraineeWorkspaceClient";
 import { getSessionUser } from "@/lib/auth";
 import { getServerLocale } from "@/lib/i18n-server";
@@ -20,11 +18,5 @@ export default async function TraineeDashboardPage() {
     redirect("/trainer");
   }
 
-  return (
-    <>
-      <PortalHeader locale={locale} user={user} />
-      <TraineeWorkspaceClient user={user} locale={locale} />
-      <PortalFooter locale={locale} />
-    </>
-  );
+  return <TraineeWorkspaceClient user={user} locale={locale} />;
 }

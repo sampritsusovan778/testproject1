@@ -61,9 +61,14 @@ export async function POST(request: Request) {
         await tx.traineeProfile.create({
           data: {
             userId: user.id,
+            cadre: parsed.data.cadre?.trim() || "Scientific Assistant Cadre",
             designation: parsed.data.designation?.trim() || "Scientific Assistant",
             baselineCompleted: false,
-            competencyBreakdownJson: {},
+            competencyBreakdownJson:
+              parsed.data.skillsTags && parsed.data.skillsTags.length > 0
+                ? { _declaredSkills: parsed.data.skillsTags }
+                : {},
+            credentialsJson: [],
           },
         });
       } else {
@@ -72,8 +77,8 @@ export async function POST(request: Request) {
             userId: user.id,
             qualifications: parsed.data.qualifications?.trim() || "IMD Faculty Applicant",
             experienceYears: parsed.data.experienceYears ?? 0,
-            bio: "",
-            subjectExpertiseTags: [],
+            bio: parsed.data.bio?.trim() || "",
+            subjectExpertiseTags: parsed.data.subjectExpertiseTags ?? [],
             avgRating: 0,
             ratingCount: 0,
           },
