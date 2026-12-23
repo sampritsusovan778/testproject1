@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IMD Doppler Weather Radar — Operational Briefing Deck</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: #f4f7fa; color: #0b2545; line-height: 1.55; }
+    .stripe { height: 4px; background: linear-gradient(90deg, #ff9933 0% 33.33%, #ffffff 33.33% 66.66%, #138808 66.66% 100%); }
+    header { background: #0b2545; color: #fff; padding: 1.5rem 2rem; border-bottom: 3px solid #0ea5a4; }
+    header small { color: #93c5fd; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; font-size: 0.72rem; }
+    header h1 { font-size: 1.5rem; margin-top: 0.25rem; }
+    header p { color: #cbd5e1; font-size: 0.9rem; margin-top: 0.35rem; }
+    main { max-width: 960px; margin: 1.5rem auto; padding: 0 1.25rem 3rem; display: grid; gap: 1rem; }
+    .slide { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1.5rem; }
+    .slide-num { display: inline-block; background: #0b2545; color: #fff; font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 4px; margin-bottom: 0.6rem; letter-spacing: 0.05em; }
+    .slide h2 { font-size: 1.15rem; color: #0b2545; margin-bottom: 0.5rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+    .card { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid #0e7490; border-radius: 6px; padding: 0.85rem; }
+    .card strong { display: block; font-size: 0.88rem; color: #0b2545; margin-bottom: 0.25rem; }
+    .card span { font-size: 0.82rem; color: #475569; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.86rem; }
+    th, td { border: 1px solid #cbd5e1; padding: 0.5rem 0.65rem; text-align: left; }
+    th { background: #0b2545; color: #fff; }
+    .dbz { font-weight: 700; display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+    footer { text-align: center; color: #64748b; font-size: 0.78rem; padding: 1rem 0 2rem; }
+  </style>
+</head>
+<body>
+  <div class="stripe"></div>
+  <header>
+    <small>Ministry of Earth Sciences · India Meteorological Department · VidyaSathi Briefing Deck</small>
+    <h1>Operational Doppler Weather Radar (DWR) Interpretation</h1>
+    <p>S-Band &amp; C-Band Dual-Polarimetric Scan Strategies, Reflectivity Thresholds, and Cyclone Eye-Wall Signatures</p>
+  </header>
+  <main>
+    <section class="slide">
+      <span class="slide-num">SLIDE 01 · NETWORK OVERVIEW</span>
+      <h2>IMD Operational Radar Bands</h2>
+      <div class="grid">
+        <div class="card">
+          <strong>S-Band DWR (2.7–3.0 GHz)</strong>
+          <span>Long-range coastal surveillance (~250–500 km). Low attenuation in heavy tropical cyclone rainbands.</span>
+        </div>
+        <div class="card">
+          <strong>C-Band DWR (5.25–5.75 GHz)</strong>
+          <span>Regional convective monitoring and urban flood nowcasting with finer angular beam resolution.</span>
+        </div>
+        <div class="card">
+          <strong>X-Band Polarimetric (9.3–9.5 GHz)</strong>
+          <span>High-resolution Himalayan &amp; metropolitan gap-filling for cloudbursts and microbursts.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <span class="slide-num">SLIDE 02 · REFLECTIVITY (Z) THRESHOLDS</span>
+      <h2>Quick-Reference Operational Scale</h2>
+      <table>
+        <thead>
+          <tr><th>Reflectivity (dBZ)</th><th>Precipitation Class</th><th>Typical Operational Hazard</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="dbz" style="background:#38bdf8"></span>15–30 dBZ</td><td>Light Rain / Stratiform</td><td>Low-impact steady rainfall; good aviation visibility.</td></tr>
+          <tr><td><span class="dbz" style="background:#22c55e"></span>30–45 dBZ</td><td>Moderate to Heavy Rain</td><td>Outer cyclone spiral bands; watch urban drainage.</td></tr>
+          <tr><td><span class="dbz" style="background:#f59e0b"></span>45–55 dBZ</td><td>Very Heavy Convective Core</td><td>Intense squall lines, lightning, wind gusts &gt; 60 kmph.</td></tr>
+          <tr><td><span class="dbz" style="background:#dc2626"></span>&gt; 55 dBZ</td><td>Severe Core / Potential Hail</td><td>Extreme rainfall, severe turbulence, hail signature.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="slide">
+      <span class="slide-num">SLIDE 03 · DUAL-POLARIMETRIC PRODUCTS</span>
+      <h2>Distinguishing Hydrometeors &amp; Non-Meteorological Echoes</h2>
+      <div class="grid">
+        <div class="card">
+          <strong>ZDR (Differential Reflectivity)</strong>
+          <span>Positive values indicate oblate raindrops; near-zero values with high Z indicate tumbling hail.</span>
+        </div>
+        <div class="card">
+          <strong>CC / ρhv (Correlation Coefficient)</strong>
+          <span>&gt; 0.97 indicates uniform rain; &lt; 0.85 flags biological clutter, chaff, or cyclone debris ball.</span>
+        </div>
+        <div class="card">
+          <strong>KDP (Specific Differential Phase)</strong>
+          <span>Unaffected by radar calibration drift or attenuation; superior for flash-flood rainfall estimation.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <span class="slide-num">SLIDE 04 · RADIAL VELOCITY &amp; ALIASING</span>
+      <h2>Standard Operational Checklist</h2>
+      <p style="font-size:0.88rem;color:#334155;">1. Inspect 0.5° and 1.5° PPI base velocity for inbound/outbound dipole couplets indicating mesocyclones or landfalling eyewall maxima.<br />
+      2. Watch for Nyquist velocity folding (aliasing) inside severe cyclone cores; apply dealiasing before issuing gale warnings.<br />
+      3. Correlate VIL (Vertically Integrated Liquid) spikes with satellite cloud-top cooling for 0–3 hour nowcasts.</p>
+    </section>
+  </main>
+  <footer>VidyaSathi — Capacity Connect (SIH PS 26075) · Prepared by Dr. Arvind Kulkarni, Scientist-E, IMD</footer>
+</body>
+</html>

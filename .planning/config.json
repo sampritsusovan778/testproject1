@@ -1,0 +1,19 @@
+{
+  "project": "VidyaSathi — Capacity Connect",
+  "version": "1.0.0",
+  "milestones": {
+    "A": {
+      "name": "Public Landing Page & Core Shell",
+      "phases": [1, 2],
+      "gate": "Full Landing Page & /verify verification against Neon DB before Milestone B"
+    },
+    "B": {
+      "name": "Trainer / Faculty Studio",
+      "phases": [3, 4, 5, 6]
+    }
+  },
+  "depth": "comprehensive",
+  "gitInitialized": true,
+  "bilingual": ["en", "hi"],
+  "zeroMockData": true
+}

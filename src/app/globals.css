@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-moes-navy: #0b2545;
+  --color-moes-navy-dark: #07192f;
+  --color-moes-navy-light: #133c6b;
+  --color-imd-teal: #0e7490;
+  --color-imd-teal-bright: #0891b2;
+  --color-imd-sky: #e0f2fe;
+  --color-saffron: #ff9933;
+  --color-india-green: #138808;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f4f7fa;
+  --color-border-subtle: #dbe3ec;
+  --font-sans: var(--font-inter), var(--font-devanagari), "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #f4f7fa;
+  color: #0b2545;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+.tricolor-strip {
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #ff9933 0% 33.333%,
+    #ffffff 33.333% 66.666%,
+    #138808 66.666% 100%
+  );
+}
+
+.focus-ring {
+  outline: none;
+}
+
+.focus-ring:focus-visible {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0e7490;
+}
