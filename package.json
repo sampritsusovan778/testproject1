@@ -13,8 +13,10 @@
     "db:generate": "prisma generate"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.5.0",
     "@prisma/client": "^6.16.0",
     "bcryptjs": "^3.0.2",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.0.0",
     "next": "16.5.3",
     "qrcode": "^1.5.4",

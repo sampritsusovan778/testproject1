@@ -30,7 +30,7 @@ export async function GET(
             name: true,
             division: true,
             traineeProfile: {
-              select: { designation: true },
+              select: { designation: true, cadre: true },
             },
           },
         },
@@ -57,17 +57,31 @@ export async function GET(
       );
     }
 
+    const revoked = Boolean(cert.revokedAt);
     return NextResponse.json(
       {
+        valid: !revoked,
+        revoked,
         certificate: {
           code: cert.code,
-          status: cert.revokedAt ? "REVOKED" : "VALID",
+          status: revoked ? "REVOKED" : "VALID",
           scorePct: cert.scorePct,
           issuedAt: cert.issuedAt.toISOString(),
           revokedAt: cert.revokedAt?.toISOString() ?? null,
+          traineeName: cert.trainee.name,
+          traineeDivision: cert.trainee.division,
+          traineeCadre: cert.trainee.traineeProfile?.cadre ?? "",
+          traineeDesignation: cert.trainee.traineeProfile?.designation ?? "IMD Personnel",
+          courseTitleEn: cert.course.titleEn,
+          courseTitleHi: cert.course.titleHi,
+          competencyCode: cert.course.competency.code,
+          competencyNameEn: cert.course.competency.nameEn,
+          competencyNameHi: cert.course.competency.nameHi,
+          trainerName: cert.course.trainer.name,
           recipient: {
             name: cert.trainee.name,
             division: cert.trainee.division,
+            cadre: cert.trainee.traineeProfile?.cadre ?? "",
             designation: cert.trainee.traineeProfile?.designation ?? "IMD Personnel",
           },
           course: cert.course,

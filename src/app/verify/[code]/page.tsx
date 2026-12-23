@@ -35,7 +35,7 @@ export default async function VerifyCodePage({
             name: true,
             division: true,
             traineeProfile: {
-              select: { designation: true },
+              select: { cadre: true, designation: true },
             },
           },
         },
@@ -138,8 +138,13 @@ export default async function VerifyCodePage({
                     {cert.trainee.name}
                   </p>
                   <p className="text-sm text-slate-700">
-                    {cert.trainee.traineeProfile?.designation ?? "IMD Personnel"} ·{" "}
-                    {cert.trainee.division}
+                    {[
+                      cert.trainee.traineeProfile?.cadre,
+                      cert.trainee.traineeProfile?.designation ?? "IMD Personnel",
+                      cert.trainee.division,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                 </div>
 

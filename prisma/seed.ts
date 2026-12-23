@@ -130,6 +130,7 @@ async function main() {
   await prisma.traineeProfile.upsert({
     where: { userId: trainee1.id },
     update: {
+      cadre: "Scientific Assistant Cadre",
       designation: "Scientific Assistant (Grade-I)",
       baselineCompleted: true,
       competencyBreakdownJson: {
@@ -139,9 +140,11 @@ async function main() {
         "IMD-COMP-AGR": 70,
         "IMD-COMP-AVN": 58,
       },
+      credentialsJson: [],
     },
     create: {
       userId: trainee1.id,
+      cadre: "Scientific Assistant Cadre",
       designation: "Scientific Assistant (Grade-I)",
       baselineCompleted: true,
       competencyBreakdownJson: {
@@ -151,6 +154,7 @@ async function main() {
         "IMD-COMP-AGR": 70,
         "IMD-COMP-AVN": 58,
       },
+      credentialsJson: [],
     },
   });
 
@@ -176,6 +180,7 @@ async function main() {
   await prisma.traineeProfile.upsert({
     where: { userId: trainee2.id },
     update: {
+      cadre: "Meteorologist Cadre",
       designation: "Meteorologist-A",
       baselineCompleted: true,
       competencyBreakdownJson: {
@@ -185,9 +190,11 @@ async function main() {
         "IMD-COMP-AGR": 76,
         "IMD-COMP-AVN": 61,
       },
+      credentialsJson: [],
     },
     create: {
       userId: trainee2.id,
+      cadre: "Meteorologist Cadre",
       designation: "Meteorologist-A",
       baselineCompleted: true,
       competencyBreakdownJson: {
@@ -197,6 +204,7 @@ async function main() {
         "IMD-COMP-AGR": 76,
         "IMD-COMP-AVN": 61,
       },
+      credentialsJson: [],
     },
   });
 
@@ -222,15 +230,57 @@ async function main() {
   await prisma.traineeProfile.upsert({
     where: { userId: trainee3.id },
     update: {
+      cadre: "Officer Trainee",
       designation: "Scientific Officer",
       baselineCompleted: false,
       competencyBreakdownJson: {},
+      credentialsJson: [],
     },
     create: {
       userId: trainee3.id,
+      cadre: "Officer Trainee",
       designation: "Scientific Officer",
       baselineCompleted: false,
       competencyBreakdownJson: {},
+      credentialsJson: [],
+    },
+  });
+
+  const pendingTrainee = await prisma.user.upsert({
+    where: { email: "pending.trainee@imd.gov.in" },
+    update: {
+      name: "Rohan Kulkarni",
+      role: "TRAINEE",
+      approvalStatus: "PENDING",
+      division: "Meteorological Centre, Nagpur",
+      passwordHash: traineeHash,
+    },
+    create: {
+      email: "pending.trainee@imd.gov.in",
+      passwordHash: traineeHash,
+      name: "Rohan Kulkarni",
+      role: "TRAINEE",
+      approvalStatus: "PENDING",
+      division: "Meteorological Centre, Nagpur",
+    },
+  });
+
+  await prisma.traineeProfile.upsert({
+    where: { userId: pendingTrainee.id },
+    update: {
+      cadre: "Officer Trainee",
+      designation: "Junior Scientific Assistant",
+      baselineCompleted: false,
+      competencyBreakdownJson: {},
+      credentialsJson: [],
+    },
+    create: {
+      userId: pendingTrainee.id,
+      cadre: "Officer Trainee",
+      designation: "Junior Scientific Assistant",
+      baselineCompleted: false,
+      competencyBreakdownJson: {},
+      credentialsJson: [],
     },
   });
 
@@ -581,6 +631,19 @@ async function main() {
       fileSizeBytes: null,
       mimeType: null,
     },
+    {
+      id: "seed-lib-study-metar",
+      titleEn: "Aviation METAR/TAF Quick Study Notes",
+      titleHi: "विमानन METAR/TAF त्वरित अध्ययन नोट्स",
+      descriptionEn: "Concise operational study material covering RVR reporting thresholds, wind-shear codes, and SPECI issuance triggers.",
+      descriptionHi: "RVR सीमा, विंड-शियर कोड और SPECI जारी करने के मानदंडों पर संक्षिप्त अध्ययन सामग्री।",
+      format: "STUDY_MATERIAL" as const,
+      url: "/resources/doppler-radar-briefing.html",
+      competencyId: compMap["IMD-COMP-AVN"],
+      courseId: null,
+      fileSizeBytes: null,
+      mimeType: "text/html",
+    },
   ];
 
   for (const item of librarySeed) {
@@ -789,7 +852,7 @@ async function main() {
       durationMinutes: 25,
       passingScore: 60,
       deadline: null,
-      maxAttempts: 1,
+      maxAttempts: 3,
       enableProctoring: true,
       requireWebcam: true,
     },
@@ -808,27 +871,15 @@ async function main() {
       durationMinutes: 25,
       passingScore: 60,
       deadline: null,
-      maxAttempts: 1,
+      maxAttempts: 3,
       enableProctoring: true,
       requireWebcam: true,
     },
   });
 
-  await prisma.question.upsert({
-    where: { id: "seed-q-base-1" },
-    update: {
-      assessmentId: "seed-assess-baseline",
-      orderIndex: 0,
-      promptEn: "Which IMD radar frequency band suffers the least attenuation inside severe cyclone rainbands?",
-      promptHi: "गंभीर चक्रवात वर्षा पट्टियों में किस IMD रडार बैंड में सबसे कम क्षीणन होता है?",
-      optionsEn: ["S-Band (2.7–3.0 GHz)", "X-Band (9.3–9.5 GHz)", "Ku-Band", "Ka-Band"],
-      optionsHi: ["एस-बैंड (2.7–3.0 GHz)", "एक्स-बैंड (9.3–9.5 GHz)", "केयू-बैंड", "केए-बैंड"],
-      correctIndex: 0,
-      competencyId: compMap["IMD-COMP-DWR"],
-    },
-    create: {
+  const baselineQuestions = [
+    {
       id: "seed-q-base-1",
-      assessmentId: "seed-assess-baseline",
       orderIndex: 0,
       promptEn: "Which IMD radar frequency band suffers the least attenuation inside severe cyclone rainbands?",
       promptHi: "गंभीर चक्रवात वर्षा पट्टियों में किस IMD रडार बैंड में सबसे कम क्षीणन होता है?",
@@ -837,7 +888,55 @@ async function main() {
       correctIndex: 0,
       competencyId: compMap["IMD-COMP-DWR"],
     },
-  });
+    {
+      id: "seed-q-base-2",
+      orderIndex: 1,
+      promptEn: "Which satellite-based method is routinely used by IMD to estimate tropical cyclone Current Intensity (CI)?",
+      promptHi: "उष्णकटिबंधीय चक्रवात की वर्तमान तीव्रता (CI) आंकने हेतु IMD किस उपग्रह तकनीक का उपयोग करता है?",
+      optionsEn: ["Beaufort Land Scale", "Dvorak Technique", "Palmer Drought Index", "Thornthwaite Method"],
+      optionsHi: ["ब्यूफोर्ट लैंड स्केल", "ड्वोरैक तकनीक", "पामर सूखा सूचकांक", "थॉर्नथवेट विधि"],
+      correctIndex: 1,
+      competencyId: compMap["IMD-COMP-CYC"],
+    },
+    {
+      id: "seed-q-base-3",
+      orderIndex: 2,
+      promptEn: "3D-Var and 4D-Var techniques in Numerical Weather Prediction are primarily used for:",
+      promptHi: "संख्यात्मक मौसम पूर्वानुमान में 3D-Var और 4D-Var तकनीकों का मुख्य उपयोग क्या है?",
+      optionsEn: ["Data Assimilation", "Cloud Seeding", "Radar Mounting", "Lightning Arresting"],
+      optionsHi: ["डेटा आत्मसातीकरण", "क्लाउड सीडिंग", "रडार माउंटिंग", "तड़ित संरक्षण"],
+      correctIndex: 0,
+      competencyId: compMap["IMD-COMP-NWP"],
+    },
+    {
+      id: "seed-q-base-4",
+      orderIndex: 3,
+      promptEn: "At what spatial level does IMD typically issue Gramin Krishi Mausam Sewa (GKMS) agromet advisories?",
+      promptHi: "IMD ग्रामीण कृषि मौसम सेवा (GKMS) परामर्श सामान्यतः किस स्तर पर जारी करता है?",
+      optionsEn: ["Continental only", "District & Block level", "Single farm sensor only", "Oceanic grid only"],
+      optionsHi: ["केवल महाद्वीपीय", "जिला एवं ब्लॉक स्तर", "केवल एकल फार्म सेंसर", "केवल समुद्री ग्रिड"],
+      correctIndex: 1,
+      competencyId: compMap["IMD-COMP-AGR"],
+    },
+    {
+      id: "seed-q-base-5",
+      orderIndex: 4,
+      promptEn: "Which aviation report is issued immediately when visibility or wind crosses operational minima between routine METARs?",
+      promptHi: "नियमित METAR के बीच दृश्यता या पवन सीमा पार होने पर कौन-सी विमानन रिपोर्ट तुरंत जारी की जाती है?",
+      optionsEn: ["CLIMAT", "SPECI", "TEMP", "PILOT"],
+      optionsHi: ["CLIMAT", "SPECI", "TEMP", "PILOT"],
+      correctIndex: 1,
+      competencyId: compMap["IMD-COMP-AVN"],
+    },
+  ];
+
+  for (const bq of baselineQuestions) {
+    await prisma.question.upsert({
+      where: { id: bq.id },
+      update: { ...bq, assessmentId: "seed-assess-baseline" },
+      create: { ...bq, assessmentId: "seed-assess-baseline" },
+    });
+  }
 
   await prisma.assessment.upsert({
     where: { id: "seed-assess-dwr-quiz" },

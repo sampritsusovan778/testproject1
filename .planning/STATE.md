@@ -1,9 +1,9 @@
 # Project State
 
-- **Current Milestone:** Milestone A & Milestone B Complete
-- **Current Phase:** Phase 6 Complete — Verified & Ready
-- **Neon Project:** `VidyaSathiNew` (`sparkling-resonance-39702534`, `aws-ap-southeast-1`, PG 18) — isolated from existing `VidyaSathi` project
+- **Current Milestone:** Milestones A, B & C Complete
+- **Current Branch:** `trainee` (branched from `trainer` -> `main`)
+  - `main` (`200ac1f`): Milestone A — Public Landing Page & Core Shell + `/verify/[code]`
+  - `trainer` (`359b33d`): Milestone B — Trainer / Faculty Studio (`/trainer`)
+  - `trainee` (local HEAD): Milestone C — Portal 2: Trainee Closed-Loop LMS (`/trainee`, `/courses/[id]`, `/assessments/[id]`, `/certificates/[code]`)
 - **Build Status:** `tsc --noEmit` PASS, `next build` PASS (zero errors)
-- **Last Verified Checkpoint:**
-  - Milestone A: Live Neon telemetry (`3` courses, `5` competencies, `1` approved faculty, `5` library assets), draft exclusion, `vs_locale=hi` bilingual rendering, signed HttpOnly session cookie, role/admin-signup guards, `/verify/IMD-CERT-2026-8421` + QR PNG
-  - Milestone B: Unauth `401` / Pending `403` / Trainee `403`, `/trainer` `200` + EN/HI parity, live publish/unpublish sync (`3 -> 4 -> 3`), URL whitelist (`javascript:`, `http://`, `..` -> `400`), baseline delete guard (`403`), `maxAttempts=6` guard (`400`), issued-cert course delete guard (`409`), integrity rollups (`4` total: `1` clean, `2` flagged, `1` auto-submitted)
+- **Last Verified Checkpoint:** Milestone C Definition of Done verified live against Neon PostgreSQL `VidyaSathiNew` (pending-trainee `403` gates, zero `correctIndex` leak, raw frame `400` rejection, baseline submit `100%` + `AUTO_SUBMITTED` + `competencyUpdated: true` + Trainer integrity audit visibility + latest-attempt reset cleanup, cert API `valid: true` with `traineeCadre`, local MediaPipe model & WASM `200`, Hindi `/trainee` parity).

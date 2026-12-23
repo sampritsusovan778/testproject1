@@ -6,7 +6,7 @@ import { isSafeResourceUrl, libraryCreateSchema } from "@/lib/validation";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const auth = await requireApprovedRole(["TRAINER", "ADMIN"]);
+  const auth = await requireApprovedRole(["TRAINEE", "TRAINER", "ADMIN"]);
   if ("error" in auth) return auth.error;
 
   const resources = await prisma.trainerLibraryResource.findMany({

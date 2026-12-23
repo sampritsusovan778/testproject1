@@ -38,6 +38,7 @@ enum LibraryFormat {
   HTML
   READING
   LINK
+  STUDY_MATERIAL
 }
 
 enum EnrollmentStatus {
@@ -91,9 +92,11 @@ model User {
 model TraineeProfile {
   id                      String  @id @default(cuid())
   userId                  String  @unique
-  designation             String
+  cadre                   String?
+  designation             String?
   baselineCompleted       Boolean @default(false)
-  competencyBreakdownJson Json    @default("{}")
+  competencyBreakdownJson Json?   @default("{}")
+  credentialsJson         Json?   @default("[]")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

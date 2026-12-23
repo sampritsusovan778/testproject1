@@ -35,7 +35,13 @@ const DEMO_CREDENTIALS: Record<PortalRole, DemoCredential[]> = {
       label: "Approved Trainee (Ananya Mohanty)",
       email: "trainee@imd.gov.in",
       password: "Trainee@123",
-      note: "Bhubaneswar MC · Cert holder",
+      note: "Bhubaneswar MC · Opens /trainee LMS",
+    },
+    {
+      label: "Pending Trainee (Rohan Kulkarni)",
+      email: "pending.trainee@imd.gov.in",
+      password: "Trainee@123",
+      note: "Tests /pending-approval gate",
     },
   ],
   ADMIN: [

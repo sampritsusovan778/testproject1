@@ -6,8 +6,73 @@ import { assessmentCreateSchema } from "@/lib/validation";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const auth = await requireApprovedRole(["TRAINER", "ADMIN"]);
+  const auth = await requireApprovedRole(["TRAINEE", "TRAINER", "ADMIN"]);
   if ("error" in auth) return auth.error;
+
+  if (auth.user.role === "TRAINEE") {
+    const assessments = await prisma.assessment.findMany({
+      orderBy: [{ isBaseline: "desc" }, { createdAt: "desc" }],
+      include: {
+        course: { select: { id: true, titleEn: true, titleHi: true } },
+        competency: { select: { id: true, code: true, nameEn: true, nameHi: true } },
+        _count: { select: { questions: true } },
+        submissions: {
+          where: { traineeId: auth.user.id },
+          orderBy: [{ submittedAt: "desc" }, { attemptNumber: "desc" }],
+          select: {
+            id: true,
+            attemptNumber: true,
+            scorePct: true,
+            passed: true,
+            proctoringStatus: true,
+            submittedAt: true,
+          },
+        },
+      },
+    });
+
+    const now = Date.now();
+    return NextResponse.json(
+      {
+        serverNow: new Date(now).toISOString(),
+        assessments: assessments.map((a) => {
+          const attemptsUsed = a.submissions.length;
+          const remainingAttempts = Math.max(0, a.maxAttempts - attemptsUsed);
+          const isPastDeadline = a.deadline ? now > a.deadline.getTime() : false;
+          return {
+            id: a.id,
+            titleEn: a.titleEn,
+            titleHi: a.titleHi,
+            descriptionEn: a.descriptionEn,
+            descriptionHi: a.descriptionHi,
+            courseId: a.courseId,
+            competencyId: a.competencyId,
+            isBaseline: a.isBaseline,
+            durationMinutes: a.durationMinutes,
+            passingScore: a.passingScore,
+            deadline: a.deadline?.toISOString() ?? null,
+            maxAttempts: a.maxAttempts,
+            enableProctoring: a.enableProctoring,
+            requireWebcam: a.requireWebcam,
+            course: a.course,
+            competency: a.competency,
+            questionCount: a._count.questions,
+            attemptsUsed,
+            remainingAttempts,
+            isPastDeadline,
+            canAttempt: !isPastDeadline && remainingAttempts > 0,
+            lastSubmission: a.submissions[0]
+              ? {
+                  ...a.submissions[0],
+                  submittedAt: a.submissions[0].submittedAt.toISOString(),
+                }
+              : null,
+          };
+        }),
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  }
 
   const whereClause = auth.user.role === "ADMIN" ? {} : { createdById: auth.user.id };
 

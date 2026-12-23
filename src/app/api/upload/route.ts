@@ -13,8 +13,10 @@ import {
 
 export const dynamic = "force-dynamic";
 
+const TRAINEE_CREDENTIAL_EXTENSIONS = new Set([".pdf", ".png", ".jpg", ".jpeg", ".webp"]);
+
 export async function POST(request: Request) {
-  const auth = await requireApprovedRole(["TRAINER", "ADMIN"]);
+  const auth = await requireApprovedRole(["TRAINEE", "TRAINER", "ADMIN"]);
   if ("error" in auth) return auth.error;
 
   try {
@@ -46,6 +48,17 @@ export async function POST(request: Request) {
 
     const sanitized = sanitizeFilename(file.name);
     const ext = getExtension(sanitized);
+
+    if (auth.user.role === "TRAINEE" && !TRAINEE_CREDENTIAL_EXTENSIONS.has(ext)) {
+      return NextResponse.json(
+        {
+          error:
+            "Trainee credential uploads allow PDF and image files (.pdf, .png, .jpg, .jpeg, .webp) only.",
+          code: "INVALID_EXTENSION",
+        },
+        { status: 400 }
+      );
+    }
 
     if (!ALLOWED_UPLOAD_EXTENSIONS.has(ext)) {
       return NextResponse.json(

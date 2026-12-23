@@ -9,10 +9,92 @@ export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireApprovedRole(["TRAINER", "ADMIN"]);
+  const auth = await requireApprovedRole(["TRAINEE", "TRAINER", "ADMIN"]);
   if ("error" in auth) return auth.error;
 
   const { id } = await context.params;
+
+  // Anti-leak answer-key gating for TRAINEE role: NEVER select or return correctIndex!
+  if (auth.user.role === "TRAINEE") {
+    const [assessment, mySubmissions] = await Promise.all([
+      prisma.assessment.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          titleEn: true,
+          titleHi: true,
+          descriptionEn: true,
+          descriptionHi: true,
+          courseId: true,
+          competencyId: true,
+          isBaseline: true,
+          durationMinutes: true,
+          passingScore: true,
+          deadline: true,
+          maxAttempts: true,
+          enableProctoring: true,
+          requireWebcam: true,
+          createdAt: true,
+          course: { select: { id: true, titleEn: true, titleHi: true } },
+          competency: { select: { id: true, code: true, nameEn: true, nameHi: true } },
+          questions: {
+            orderBy: { orderIndex: "asc" },
+            select: {
+              id: true,
+              orderIndex: true,
+              promptEn: true,
+              promptHi: true,
+              optionsEn: true,
+              optionsHi: true,
+              competencyId: true,
+            },
+          },
+        },
+      }),
+      prisma.submission.findMany({
+        where: { assessmentId: id, traineeId: auth.user.id },
+        orderBy: [{ submittedAt: "desc" }, { attemptNumber: "desc" }],
+        select: {
+          id: true,
+          attemptNumber: true,
+          scorePct: true,
+          passed: true,
+          proctoringStatus: true,
+          submittedAt: true,
+        },
+      }),
+    ]);
+
+    if (!assessment) {
+      return NextResponse.json({ error: "Assessment not found." }, { status: 404 });
+    }
+
+    const now = Date.now();
+    const attemptsUsed = mySubmissions.length;
+    const remainingAttempts = Math.max(0, assessment.maxAttempts - attemptsUsed);
+    const isPastDeadline = assessment.deadline ? now > assessment.deadline.getTime() : false;
+
+    return NextResponse.json(
+      {
+        assessment: {
+          ...assessment,
+          deadline: assessment.deadline?.toISOString() ?? null,
+          createdAt: assessment.createdAt.toISOString(),
+        },
+        attemptsUsed,
+        remainingAttempts,
+        isPastDeadline,
+        canAttempt: !isPastDeadline && remainingAttempts > 0,
+        serverNow: new Date(now).toISOString(),
+        mySubmissions: mySubmissions.map((s) => ({
+          ...s,
+          submittedAt: s.submittedAt.toISOString(),
+        })),
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   const assessment = await prisma.assessment.findUnique({
     where: { id },
     include: {

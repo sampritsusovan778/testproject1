@@ -29,6 +29,7 @@ const FORMAT_FILTERS: Array<"ALL" | LibraryFormat> = [
   "PDF",
   "PPT",
   "VIDEO",
+  "STUDY_MATERIAL",
   "HTML",
   "READING",
   "LINK",
@@ -287,6 +288,7 @@ export function LibraryTab({
             <option value="PDF">PDF</option>
             <option value="PPT">PPT / PPTX</option>
             <option value="VIDEO">VIDEO</option>
+            <option value="STUDY_MATERIAL">Study Material</option>
             <option value="HTML">HTML Deck</option>
             <option value="READING">Reading</option>
             <option value="LINK">External Link</option>

@@ -196,7 +196,7 @@ export const libraryCreateSchema = z.object({
   titleHi: z.string().trim().max(200).optional().default(""),
   descriptionEn: z.string().trim().max(2000).optional().default(""),
   descriptionHi: z.string().trim().max(2000).optional().default(""),
-  format: z.enum(["PDF", "PPT", "VIDEO", "HTML", "READING", "LINK"]),
+  format: z.enum(["PDF", "PPT", "VIDEO", "HTML", "READING", "LINK", "STUDY_MATERIAL"]),
   url: z.string().trim().min(1).max(1000),
   competencyId: z.string().trim().nullable().optional(),
   courseId: z.string().trim().nullable().optional(),
@@ -246,3 +246,74 @@ export function normalizeTags(tags: string[]): string[] {
   }
   return out;
 }
+
+export function extractVimeoEmbedUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+    if (host === "vimeo.com") {
+      const id = parsed.pathname.split("/").filter(Boolean)[0];
+      return id && /^\d+$/.test(id) ? `https://player.vimeo.com/video/${id}` : null;
+    }
+    if (host === "player.vimeo.com" && parsed.pathname.startsWith("/video/")) {
+      return url;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export const enrollmentCreateSchema = z.object({
+  courseId: z.string().trim().min(1),
+});
+
+export const enrollmentToggleSchema = z.object({
+  courseId: z.string().trim().min(1),
+  moduleId: z.string().trim().min(1),
+  completed: z.boolean().optional(),
+});
+
+export const feedbackCreateSchema = z.object({
+  courseId: z.string().trim().min(1),
+  rating: z.coerce.number().int().min(1).max(5),
+  comment: z.string().trim().min(2).max(1500),
+});
+
+export const credentialItemSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+  title: z.string().trim().min(2).max(160),
+  issuer: z.string().trim().min(2).max(160),
+  fileUrl: z.string().trim().min(1).max(500),
+  mimeType: z.string().trim().max(120).optional().default("application/pdf"),
+  uploadedAt: z.string().trim().min(1),
+});
+
+export const traineeProfileUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  division: z.string().trim().min(2).max(120).optional(),
+  cadre: z.string().trim().max(120).optional(),
+  designation: z.string().trim().max(120).optional(),
+  credentialsJson: z.array(credentialItemSchema).max(20).optional(),
+});
+
+export const violationLogSchema = z.object({
+  timestamp: z.string().trim().min(1).max(60),
+  type: z.enum([
+    "TAB_SWITCH",
+    "NO_FACE_DETECTED",
+    "MULTIPLE_FACES",
+    "COPY_PASTE_ATTEMPT",
+    "FULLSCREEN_EXIT",
+    "CONTEXT_MENU",
+    "PRINT_ATTEMPT",
+    "AUTO_SUBMIT",
+  ]),
+  detail: z.string().trim().min(1).max(400),
+});
+
+export const submitAssessmentSchema = z.object({
+  answers: z.record(z.string(), z.coerce.number().int().min(0).max(5)).default({}),
+  violationLogs: z.array(violationLogSchema).max(50).optional().default([]),
+  autoSubmitted: z.boolean().optional().default(false),
+});
