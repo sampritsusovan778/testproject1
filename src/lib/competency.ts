@@ -22,11 +22,13 @@ export interface CompetencyMatrixRow {
 
 export interface RecommendedCourseDTO {
   id: string;
+  code: string;
   titleEn: string;
   titleHi: string;
   descriptionEn: string;
   descriptionHi: string;
   difficulty: string;
+  estimatedHours: number | null;
   competency: {
     id: string;
     code: string;
@@ -223,11 +225,13 @@ export async function computeTraineeCompetency(
       const enr = enrollmentByCourse.get(c.id);
       return {
         id: c.id,
+        code: c.code || c.competency.code,
         titleEn: c.titleEn,
         titleHi: c.titleHi,
         descriptionEn: c.descriptionEn,
         descriptionHi: c.descriptionHi,
         difficulty: c.difficulty,
+        estimatedHours: c.estimatedHours,
         competency: c.competency,
         trainer: c.trainer,
         moduleCount: c.modules.length,

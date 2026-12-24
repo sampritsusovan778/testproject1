@@ -20,6 +20,7 @@ async function main() {
       role: "TRAINER",
       approvalStatus: "APPROVED",
       division: "Doppler Weather Radar & Cyclone Warning, New Delhi",
+      employeeCode: "IMD-FAC-1012",
       passwordHash: trainerHash,
     },
     create: {
@@ -29,22 +30,29 @@ async function main() {
       role: "TRAINER",
       approvalStatus: "APPROVED",
       division: "Doppler Weather Radar & Cyclone Warning, New Delhi",
+      employeeCode: "IMD-FAC-1012",
     },
   });
 
   await prisma.trainerProfile.upsert({
     where: { userId: approvedTrainer.id },
     update: {
+      cadre: "Scientist-E (Radar Meteorology)",
       qualifications: "Ph.D. Atmospheric Physics, IIT Delhi; Scientist-E (IMD)",
       experienceYears: 14,
       bio: "Lead radar meteorologist overseeing S-Band/C-Band Doppler Weather Radar calibration, cyclone eyewall analysis, and operational nowcasting training across IMD Regional Meteorological Centres.",
+      bioEn: "Lead radar meteorologist overseeing S-Band/C-Band Doppler Weather Radar calibration, cyclone eyewall analysis, and operational nowcasting training across IMD Regional Meteorological Centres.",
+      bioHi: "एस-बैंड/सी-बैंड डॉप्लर वेदर रडार कैलिब्रेशन, चक्रवात आईवॉल विश्लेषण और परिचालन नाउकास्टिंग प्रशिक्षण के प्रमुख रडार मौसम विज्ञानी।",
       subjectExpertiseTags: ["Doppler Radar", "Cyclone Track", "NWP", "Nowcasting"],
     },
     create: {
       userId: approvedTrainer.id,
+      cadre: "Scientist-E (Radar Meteorology)",
       qualifications: "Ph.D. Atmospheric Physics, IIT Delhi; Scientist-E (IMD)",
       experienceYears: 14,
       bio: "Lead radar meteorologist overseeing S-Band/C-Band Doppler Weather Radar calibration, cyclone eyewall analysis, and operational nowcasting training across IMD Regional Meteorological Centres.",
+      bioEn: "Lead radar meteorologist overseeing S-Band/C-Band Doppler Weather Radar calibration, cyclone eyewall analysis, and operational nowcasting training across IMD Regional Meteorological Centres.",
+      bioHi: "एस-बैंड/सी-बैंड डॉप्लर वेदर रडार कैलिब्रेशन, चक्रवात आईवॉल विश्लेषण और परिचालन नाउकास्टिंग प्रशिक्षण के प्रमुख रडार मौसम विज्ञानी।",
       subjectExpertiseTags: ["Doppler Radar", "Cyclone Track", "NWP", "Nowcasting"],
       avgRating: 0,
       ratingCount: 0,
@@ -115,6 +123,7 @@ async function main() {
       role: "TRAINEE",
       approvalStatus: "APPROVED",
       division: "Meteorological Centre, Bhubaneswar",
+      employeeCode: "IMD-TRN-2041",
       passwordHash: traineeHash,
     },
     create: {
@@ -124,6 +133,7 @@ async function main() {
       role: "TRAINEE",
       approvalStatus: "APPROVED",
       division: "Meteorological Centre, Bhubaneswar",
+      employeeCode: "IMD-TRN-2041",
     },
   });
 
@@ -132,6 +142,10 @@ async function main() {
     update: {
       cadre: "Scientific Assistant Cadre",
       designation: "Scientific Assistant (Grade-I)",
+      qualifications: "M.Sc. Atmospheric Sciences, University of Calcutta",
+      workExperience: "4 years in coastal cyclone watch shift operations and DWR reflectivity monitoring at MC Bhubaneswar.",
+      subjectInterests: ["Doppler Weather Radar", "Cyclone Track Forecasting", "Nowcasting"],
+      technicalSkills: ["IRIS Radar Viewer", "Python (xarray)", "Dvorak Analysis", "GIS Mapping"],
       baselineCompleted: true,
       competencyBreakdownJson: {
         "IMD-COMP-DWR": 84,
@@ -146,6 +160,10 @@ async function main() {
       userId: trainee1.id,
       cadre: "Scientific Assistant Cadre",
       designation: "Scientific Assistant (Grade-I)",
+      qualifications: "M.Sc. Atmospheric Sciences, University of Calcutta",
+      workExperience: "4 years in coastal cyclone watch shift operations and DWR reflectivity monitoring at MC Bhubaneswar.",
+      subjectInterests: ["Doppler Weather Radar", "Cyclone Track Forecasting", "Nowcasting"],
+      technicalSkills: ["IRIS Radar Viewer", "Python (xarray)", "Dvorak Analysis", "GIS Mapping"],
       baselineCompleted: true,
       competencyBreakdownJson: {
         "IMD-COMP-DWR": 84,
@@ -341,6 +359,8 @@ async function main() {
   const coursesSeed = [
     {
       id: "seed-course-dwr-101",
+      code: "IMD-101",
+      estimatedHours: 1.7,
       titleEn: "Operational Doppler Weather Radar Analysis",
       titleHi: "परिचालन डॉप्लर वेदर रडार विश्लेषण",
       descriptionEn:
@@ -390,6 +410,8 @@ async function main() {
     },
     {
       id: "seed-course-cyc-201",
+      code: "IMD-204",
+      estimatedHours: 1.7,
       titleEn: "Tropical Cyclone Track & Intensity Warning",
       titleHi: "उष्णकटिबंधीय चक्रवात पथ एवं तीव्रता चेतावनी",
       descriptionEn:
@@ -439,6 +461,8 @@ async function main() {
     },
     {
       id: "seed-course-nwp-301",
+      code: "IMD-301",
+      estimatedHours: 1.1,
       titleEn: "High-Resolution NWP & Ensemble Verification",
       titleHi: "उच्च-रिज़ॉल्यूशन NWP एवं एनसेंबल सत्यापन",
       descriptionEn:
@@ -477,6 +501,8 @@ async function main() {
     },
     {
       id: "seed-course-avn-draft",
+      code: "IMD-108",
+      estimatedHours: 0.5,
       titleEn: "Aviation METAR/TAF Quality Assurance (Draft)",
       titleHi: "विमानन METAR/TAF गुणवत्ता आश्वासन (ड्राफ्ट)",
       descriptionEn:
@@ -508,6 +534,8 @@ async function main() {
     await prisma.course.upsert({
       where: { id: c.id },
       update: {
+        code: c.code,
+        estimatedHours: c.estimatedHours,
         titleEn: c.titleEn,
         titleHi: c.titleHi,
         descriptionEn: c.descriptionEn,
@@ -519,6 +547,8 @@ async function main() {
       },
       create: {
         id: c.id,
+        code: c.code,
+        estimatedHours: c.estimatedHours,
         titleEn: c.titleEn,
         titleHi: c.titleHi,
         descriptionEn: c.descriptionEn,

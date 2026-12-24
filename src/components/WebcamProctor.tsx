@@ -1,12 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Camera, CameraOff, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertTriangle, CameraOff, CheckCircle2, Loader2 } from "lucide-react";
 
 export interface ProctorViolationEvent {
   timestamp: string;
   type: "NO_FACE_DETECTED" | "MULTIPLE_FACES";
   detail: string;
+}
+
+interface DetectionBox {
+  boundingBox?: {
+    originX: number;
+    originY: number;
+    width: number;
+    height: number;
+  };
 }
 
 interface WebcamProctorProps {
@@ -35,9 +44,10 @@ export function WebcamProctor({
   onCameraReady,
 }: WebcamProctorProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const detectorRef = useRef<{
-    detectForVideo: (video: HTMLVideoElement, ts: number) => { detections: unknown[] };
+    detectForVideo: (video: HTMLVideoElement, ts: number) => { detections: DetectionBox[] };
     close: () => void;
   } | null>(null);
 
@@ -47,9 +57,9 @@ export function WebcamProctor({
   onCameraReadyRef.current = onCameraReady;
 
   const [status, setStatus] = useState<
-    "initializing" | "verified" | "warning" | "unavailable"
+    "initializing" | "one_face" | "no_face" | "multiple_faces" | "unavailable"
   >("initializing");
-  const [statusText, setStatusText] = useState("Initializing Edge ML detector...");
+  const [anomalyCount, setAnomalyCount] = useState(0);
   const [delegateUsed, setDelegateUsed] = useState<string>("");
 
   useEffect(() => {
@@ -60,11 +70,47 @@ export function WebcamProctor({
     let consecutiveAnomalies = 0;
     let lastStrikeAt = 0;
 
+    function clearOverlay() {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawBoxes(video: HTMLVideoElement, detections: DetectionBox[], isValid: boolean) {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const vw = video.videoWidth || 320;
+      const vh = video.videoHeight || 240;
+      if (canvas.width !== vw || canvas.height !== vh) {
+        canvas.width = vw;
+        canvas.height = vh;
+      }
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, vw, vh);
+
+      const strokeColor = isValid ? "#22c55e" : "#ef4444";
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = 3;
+
+      for (const det of detections) {
+        const box = det.boundingBox;
+        if (!box) continue;
+        // Mirror X coordinate to stay aligned with scale-x-[-1] video
+        const mirroredX = vw - box.originX - box.width;
+        ctx.strokeRect(mirroredX, box.originY, box.width, box.height);
+        ctx.fillStyle = isValid ? "rgba(34, 197, 94, 0.12)" : "rgba(239, 68, 68, 0.15)";
+        ctx.fillRect(mirroredX, box.originY, box.width, box.height);
+      }
+    }
+
     async function stopAll() {
       if (intervalId) {
         clearInterval(intervalId);
         intervalId = null;
       }
+      clearOverlay();
       if (streamRef.current) {
         for (const track of streamRef.current.getTracks()) {
           track.stop();
@@ -75,7 +121,7 @@ export function WebcamProctor({
         try {
           detectorRef.current.close();
         } catch {
-          // ignore close errors
+          // ignore
         }
         detectorRef.current = null;
       }
@@ -83,9 +129,7 @@ export function WebcamProctor({
 
     async function init() {
       setStatus("initializing");
-      setStatusText("Requesting camera access...");
 
-      // 1. Start webcam stream (purely local, never uploaded)
       let stream: MediaStream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({
@@ -95,7 +139,6 @@ export function WebcamProctor({
       } catch {
         if (!cancelled) {
           setStatus("unavailable");
-          setStatusText("Camera unavailable / denied — tab & clipboard proctoring active.");
           onCameraReadyRef.current?.(false);
         }
         return;
@@ -113,19 +156,17 @@ export function WebcamProctor({
       }
       onCameraReadyRef.current?.(true);
 
-      // 2. Initialize MediaPipe FaceDetector: Local -> CDN, GPU -> CPU
-      setStatusText("Loading on-device FaceDetector...");
       try {
         const vision = await import("@mediapipe/tasks-vision");
         const { FaceDetector, FilesetResolver } = vision;
 
         const sources: Array<{ wasm: string; model: string; label: string }> = [
-          { wasm: LOCAL_WASM, model: LOCAL_MODEL, label: "local" },
-          { wasm: CDN_WASM, model: CDN_MODEL, label: "cdn" },
+          { wasm: LOCAL_WASM, model: LOCAL_MODEL, label: "Local" },
+          { wasm: CDN_WASM, model: CDN_MODEL, label: "CDN" },
         ];
 
         let created: {
-          detectForVideo: (video: HTMLVideoElement, ts: number) => { detections: unknown[] };
+          detectForVideo: (video: HTMLVideoElement, ts: number) => { detections: DetectionBox[] };
           close: () => void;
         } | null = null;
 
@@ -134,32 +175,33 @@ export function WebcamProctor({
             const fileset = await FilesetResolver.forVisionTasks(src.wasm);
             for (const delegate of ["GPU", "CPU"] as const) {
               try {
-                created = await FaceDetector.createFromOptions(fileset, {
+                created = (await FaceDetector.createFromOptions(fileset, {
                   baseOptions: {
                     modelAssetPath: src.model,
                     delegate,
                   },
                   runningMode: "VIDEO",
                   minDetectionConfidence: 0.5,
-                });
-                if (!cancelled) {
-                  setDelegateUsed(`${delegate} · ${src.label}`);
-                }
+                })) as unknown as {
+                  detectForVideo: (
+                    video: HTMLVideoElement,
+                    ts: number
+                  ) => { detections: DetectionBox[] };
+                  close: () => void;
+                };
+                if (!cancelled) setDelegateUsed(`${delegate} • ${src.label}`);
                 break outer;
               } catch {
-                // try next delegate
+                // cascade GPU -> CPU
               }
             }
           } catch {
-            // try next source
+            // cascade Local -> CDN
           }
         }
 
         if (!created) {
-          if (!cancelled) {
-            setStatus("unavailable");
-            setStatusText("FaceDetector unavailable — browser integrity guards remain active.");
-          }
+          if (!cancelled) setStatus("unavailable");
           return;
         }
 
@@ -169,10 +211,8 @@ export function WebcamProctor({
         }
 
         detectorRef.current = created;
-        setStatus("verified");
-        setStatusText("Face verified (on-device)");
+        setStatus("one_face");
 
-        // 3. Throttled 1.2s loop with 3-check debounce and 5s cooldown
         intervalId = setInterval(() => {
           const video = videoRef.current;
           const detector = detectorRef.current;
@@ -180,25 +220,24 @@ export function WebcamProctor({
 
           try {
             const result = detector.detectForVideo(video, performance.now());
-            const faceCount = result.detections?.length ?? 0;
+            const detections = result.detections ?? [];
+            const faceCount = detections.length;
 
             if (faceCount === 1) {
               consecutiveAnomalies = 0;
-              setStatus("verified");
-              setStatusText("Face verified (on-device)");
+              setAnomalyCount(0);
+              setStatus("one_face");
+              drawBoxes(video, detections, true);
               return;
             }
 
             consecutiveAnomalies += 1;
+            setAnomalyCount(consecutiveAnomalies);
+            drawBoxes(video, detections, false);
+
             const kind: "NO_FACE_DETECTED" | "MULTIPLE_FACES" =
               faceCount === 0 ? "NO_FACE_DETECTED" : "MULTIPLE_FACES";
-
-            setStatus("warning");
-            setStatusText(
-              kind === "NO_FACE_DETECTED"
-                ? `No face detected (${consecutiveAnomalies}/${ANOMALY_DEBOUNCE_COUNT})`
-                : `Multiple faces detected (${faceCount})`
-            );
+            setStatus(faceCount === 0 ? "no_face" : "multiple_faces");
 
             const now = Date.now();
             if (
@@ -207,6 +246,7 @@ export function WebcamProctor({
             ) {
               lastStrikeAt = now;
               consecutiveAnomalies = 0;
+              setAnomalyCount(0);
               onViolationRef.current({
                 timestamp: new Date(now).toISOString(),
                 type: kind,
@@ -221,10 +261,7 @@ export function WebcamProctor({
           }
         }, CHECK_INTERVAL_MS);
       } catch {
-        if (!cancelled) {
-          setStatus("unavailable");
-          setStatusText("Edge ML module failed to load — browser guards remain active.");
-        }
+        if (!cancelled) setStatus("unavailable");
       }
     }
 
@@ -236,17 +273,59 @@ export function WebcamProctor({
     };
   }, [active]);
 
-  const badgeTone =
-    strikeCount > 0
-      ? "bg-red-900/90 border-red-400 text-red-100"
-      : status === "verified"
-        ? "bg-emerald-900/90 border-emerald-400 text-emerald-100"
-        : status === "warning"
-          ? "bg-amber-900/90 border-amber-400 text-amber-100"
-          : "bg-slate-800/90 border-slate-500 text-slate-200";
+  if (!active) return null;
+
+  const pillConfig = (() => {
+    if (status === "initializing") {
+      return {
+        tone: "bg-slate-800/90 border-white/20 text-slate-100",
+        label: "Initializing...",
+        icon: Loader2,
+        spin: true,
+      };
+    }
+    if (status === "one_face") {
+      return {
+        tone: "bg-emerald-600/90 border-emerald-300/60 text-white",
+        label: "1 Face Detected",
+        icon: CheckCircle2,
+        spin: false,
+      };
+    }
+    if (status === "no_face") {
+      return {
+        tone:
+          anomalyCount >= 2 || strikeCount > 0
+            ? "bg-red-600/90 border-red-300/60 text-white"
+            : "bg-amber-600/90 border-amber-300/60 text-white",
+        label: `No Face (${Math.max(1, anomalyCount)}/3)`,
+        icon: AlertTriangle,
+        spin: false,
+      };
+    }
+    if (status === "multiple_faces") {
+      return {
+        tone: "bg-red-600/90 border-red-300/60 text-white",
+        label: "Multiple Faces",
+        icon: AlertTriangle,
+        spin: false,
+      };
+    }
+    return {
+      tone: "bg-slate-800/90 border-slate-500 text-slate-200",
+      label: "Camera Unavailable",
+      icon: CameraOff,
+      spin: false,
+    };
+  })();
+
+  const StatusIcon = pillConfig.icon;
 
   return (
-    <div className="bg-[#0b2545] border border-slate-600 rounded-lg overflow-hidden shadow-lg w-full max-w-[260px]">
+    <div
+      className="fixed bottom-4 right-4 z-40 w-[264px] bg-slate-950/85 backdrop-blur-md border border-white/15 rounded-2xl shadow-2xl overflow-hidden text-white"
+      aria-live="polite"
+    >
       <div className="relative bg-black aspect-4/3 flex items-center justify-center">
         <video
           ref={videoRef}
@@ -256,39 +335,41 @@ export function WebcamProctor({
             status === "unavailable" ? "hidden" : "block"
           }`}
         />
+        <canvas
+          ref={canvasRef}
+          className={`absolute inset-0 w-full h-full pointer-events-none ${
+            status === "unavailable" ? "hidden" : "block"
+          }`}
+        />
         {status === "unavailable" && (
-          <div className="text-slate-400 flex flex-col items-center gap-1 p-3 text-center">
+          <div className="text-slate-400 flex flex-col items-center gap-1 p-4 text-center">
             <CameraOff className="w-6 h-6" />
-            <span className="text-[10px]">No Video Stream</span>
+            <span className="text-[10px]">Tab &amp; clipboard guards active</span>
           </div>
         )}
-        <div
-          className={`absolute top-2 left-2 right-2 px-2 py-1 rounded border text-[10px] font-bold flex items-center justify-between gap-1 ${badgeTone}`}
-        >
-          <span className="inline-flex items-center gap-1 truncate">
-            {status === "initializing" ? (
-              <Loader2 className="w-3 h-3 animate-spin shrink-0" />
-            ) : status === "verified" ? (
-              <CheckCircle2 className="w-3 h-3 shrink-0" />
-            ) : status === "warning" ? (
-              <AlertTriangle className="w-3 h-3 shrink-0" />
-            ) : (
-              <Camera className="w-3 h-3 shrink-0" />
-            )}
-            <span className="truncate">
-              {strikeCount > 0 ? `Strike ${strikeCount}/${maxStrikes}` : status.toUpperCase()}
-            </span>
+
+        <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1.5">
+          <span
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold shadow-xs ${pillConfig.tone}`}
+          >
+            <StatusIcon className={`w-3 h-3 shrink-0 ${pillConfig.spin ? "animate-spin" : ""}`} />
+            {pillConfig.label}
           </span>
-          {delegateUsed && (
-            <span className="text-[9px] opacity-80 shrink-0">{delegateUsed}</span>
+          {strikeCount > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold tabular-nums">
+              {strikeCount}/{maxStrikes}
+            </span>
           )}
         </div>
       </div>
-      <div className="px-2.5 py-1.5 text-[10px] text-slate-200 leading-tight bg-[#07192f]">
-        <p className="truncate">{statusText}</p>
-        <p className="text-[9px] text-cyan-300 mt-0.5">
-          Zero frames uploaded · 100% on-device
-        </p>
+
+      <div className="px-3 py-2 flex items-center justify-between gap-2 text-[10px] text-slate-300 border-t border-white/10">
+        <span className="font-semibold text-emerald-300 truncate">
+          On-device Edge ML • 0 frames uploaded
+        </span>
+        {delegateUsed && (
+          <span className="text-[9px] text-slate-400 shrink-0">{delegateUsed}</span>
+        )}
       </div>
     </div>
   );

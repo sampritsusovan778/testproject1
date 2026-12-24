@@ -24,10 +24,20 @@ export async function GET() {
         comment: true,
         createdAt: true,
         course: {
-          select: { id: true, titleEn: true, titleHi: true },
+          select: {
+            id: true,
+            code: true,
+            titleEn: true,
+            titleHi: true,
+            competency: { select: { code: true } },
+          },
         },
         trainee: {
-          select: { name: true, division: true },
+          select: {
+            name: true,
+            division: true,
+            traineeProfile: { select: { cadre: true, designation: true } },
+          },
         },
       },
     }),
@@ -48,21 +58,50 @@ export async function GET() {
   return NextResponse.json(
     {
       user,
-      profile: profile ?? {
-        qualifications: user.role === "ADMIN" ? "Nodal Administrator" : "",
-        experienceYears: 0,
-        bio: "",
-        subjectExpertiseTags: [],
-        avgRating: computedAvg,
-        ratingCount: computedCount,
-      },
+      profile: profile
+        ? {
+            cadre: profile.cadre ?? "Scientist Cadre",
+            qualifications: profile.qualifications,
+            experienceYears: profile.experienceYears,
+            bio: profile.bio,
+            bioEn: profile.bioEn ?? profile.bio,
+            bioHi: profile.bioHi ?? "",
+            subjectExpertiseTags: profile.subjectExpertiseTags,
+            avgRating: computedAvg,
+            ratingCount: computedCount,
+          }
+        : {
+            cadre: user.role === "ADMIN" ? "Nodal Administration" : "Scientist Cadre",
+            qualifications: user.role === "ADMIN" ? "Nodal Administrator" : "",
+            experienceYears: 0,
+            bio: "",
+            bioEn: "",
+            bioHi: "",
+            subjectExpertiseTags: [],
+            avgRating: computedAvg,
+            ratingCount: computedCount,
+          },
       ratingSummary: {
         avgRating: computedAvg,
         ratingCount: computedCount,
       },
       feedbacks: feedbacks.map((f) => ({
-        ...f,
+        id: f.id,
+        rating: f.rating,
+        comment: f.comment,
         createdAt: f.createdAt.toISOString(),
+        course: {
+          id: f.course.id,
+          code: f.course.code || f.course.competency.code,
+          titleEn: f.course.titleEn,
+          titleHi: f.course.titleHi,
+        },
+        trainee: {
+          name: f.trainee.name,
+          division: f.trainee.division,
+          cadre: f.trainee.traineeProfile?.cadre ?? "",
+          designation: f.trainee.traineeProfile?.designation ?? "",
+        },
       })),
       competencies,
     },
@@ -90,6 +129,8 @@ export async function PATCH(request: Request) {
     }
 
     const tags = normalizeTags(parsed.data.subjectExpertiseTags);
+    const bioEn = parsed.data.bioEn ?? parsed.data.bio ?? "";
+    const bioHi = parsed.data.bioHi ?? "";
 
     const ratingAgg = await prisma.feedback.aggregate({
       where: { trainerId: user.id },
@@ -100,18 +141,24 @@ export async function PATCH(request: Request) {
     const updated = await prisma.trainerProfile.upsert({
       where: { userId: user.id },
       update: {
+        ...(parsed.data.cadre !== undefined ? { cadre: parsed.data.cadre } : {}),
         qualifications: parsed.data.qualifications,
         experienceYears: parsed.data.experienceYears,
-        bio: parsed.data.bio,
+        bio: bioEn,
+        bioEn,
+        bioHi,
         subjectExpertiseTags: tags,
         avgRating: Number((ratingAgg._avg.rating ?? 0).toFixed(2)),
         ratingCount: ratingAgg._count.id,
       },
       create: {
         userId: user.id,
+        cadre: parsed.data.cadre ?? "Scientist Cadre",
         qualifications: parsed.data.qualifications,
         experienceYears: parsed.data.experienceYears,
-        bio: parsed.data.bio,
+        bio: bioEn,
+        bioEn,
+        bioHi,
         subjectExpertiseTags: tags,
         avgRating: Number((ratingAgg._avg.rating ?? 0).toFixed(2)),
         ratingCount: ratingAgg._count.id,
@@ -119,7 +166,17 @@ export async function PATCH(request: Request) {
     });
 
     return NextResponse.json({
-      profile: updated,
+      profile: {
+        cadre: updated.cadre ?? "Scientist Cadre",
+        qualifications: updated.qualifications,
+        experienceYears: updated.experienceYears,
+        bio: updated.bio,
+        bioEn: updated.bioEn ?? updated.bio,
+        bioHi: updated.bioHi ?? "",
+        subjectExpertiseTags: updated.subjectExpertiseTags,
+        avgRating: updated.avgRating,
+        ratingCount: updated.ratingCount,
+      },
       message: "Faculty profile and expertise tags synced to Admin Competency Mapping.",
     });
   } catch (err) {

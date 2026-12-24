@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApprovedRole } from "@/lib/auth";
-import { traineeProfileUpdateSchema } from "@/lib/validation";
+import { isSafeResourceUrl, normalizeTags, traineeProfileUpdateSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +21,7 @@ export async function GET() {
         role: true,
         approvalStatus: true,
         division: true,
+        employeeCode: true,
       },
     }),
     prisma.traineeProfile.findUnique({
@@ -28,6 +29,10 @@ export async function GET() {
       select: {
         cadre: true,
         designation: true,
+        qualifications: true,
+        workExperience: true,
+        subjectInterests: true,
+        technicalSkills: true,
         baselineCompleted: true,
         competencyBreakdownJson: true,
         credentialsJson: true,
@@ -45,6 +50,7 @@ export async function GET() {
         course: {
           select: {
             id: true,
+            code: true,
             titleEn: true,
             titleHi: true,
             competency: {
@@ -70,6 +76,10 @@ export async function GET() {
       profile: {
         cadre: profile?.cadre ?? "",
         designation: profile?.designation ?? "",
+        qualifications: profile?.qualifications ?? "",
+        workExperience: profile?.workExperience ?? "",
+        subjectInterests: profile?.subjectInterests ?? [],
+        technicalSkills: profile?.technicalSkills ?? [],
         baselineCompleted: profile?.baselineCompleted ?? false,
         credentialsJson: credentials,
       },
@@ -106,14 +116,22 @@ export async function PATCH(request: Request) {
       );
     }
 
-    // Strictly validate every credential fileUrl is a safe /uploads/* path
+    // Allow manual entries (empty fileUrl) OR strictly whitelisted /uploads/* or https:// URLs
     if (parsed.data.credentialsJson) {
       for (const cred of parsed.data.credentialsJson) {
-        const u = cred.fileUrl.trim();
-        if (!u.startsWith("/uploads/") || u.includes("..") || u.includes("\\")) {
+        const u = (cred.fileUrl ?? "").trim();
+        if (!u) continue;
+        if (u.startsWith("/uploads/")) {
+          if (u.includes("..") || u.includes("\\")) {
+            return NextResponse.json(
+              { error: `Invalid upload path for "${cred.title}".` },
+              { status: 400 }
+            );
+          }
+        } else if (!isSafeResourceUrl(u)) {
           return NextResponse.json(
             {
-              error: `Credential "${cred.title}" must reference a validated /uploads/* file.`,
+              error: `Credential "${cred.title}" must use an uploaded /uploads/* file or verified https:// link.`,
             },
             { status: 400 }
           );
@@ -135,6 +153,7 @@ export async function PATCH(request: Request) {
           role: true,
           approvalStatus: true,
           division: true,
+          employeeCode: true,
         },
       });
 
@@ -145,6 +164,18 @@ export async function PATCH(request: Request) {
           ...(parsed.data.designation !== undefined
             ? { designation: parsed.data.designation }
             : {}),
+          ...(parsed.data.qualifications !== undefined
+            ? { qualifications: parsed.data.qualifications }
+            : {}),
+          ...(parsed.data.workExperience !== undefined
+            ? { workExperience: parsed.data.workExperience }
+            : {}),
+          ...(parsed.data.subjectInterests !== undefined
+            ? { subjectInterests: normalizeTags(parsed.data.subjectInterests) }
+            : {}),
+          ...(parsed.data.technicalSkills !== undefined
+            ? { technicalSkills: normalizeTags(parsed.data.technicalSkills) }
+            : {}),
           ...(parsed.data.credentialsJson !== undefined
             ? { credentialsJson: parsed.data.credentialsJson }
             : {}),
@@ -153,6 +184,10 @@ export async function PATCH(request: Request) {
           userId: auth.user.id,
           cadre: parsed.data.cadre ?? "",
           designation: parsed.data.designation ?? "",
+          qualifications: parsed.data.qualifications ?? "",
+          workExperience: parsed.data.workExperience ?? "",
+          subjectInterests: normalizeTags(parsed.data.subjectInterests ?? []),
+          technicalSkills: normalizeTags(parsed.data.technicalSkills ?? []),
           baselineCompleted: false,
           competencyBreakdownJson: {},
           credentialsJson: parsed.data.credentialsJson ?? [],

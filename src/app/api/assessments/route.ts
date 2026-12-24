@@ -13,7 +13,7 @@ export async function GET() {
     const assessments = await prisma.assessment.findMany({
       orderBy: [{ isBaseline: "desc" }, { createdAt: "desc" }],
       include: {
-        course: { select: { id: true, titleEn: true, titleHi: true } },
+        course: { select: { id: true, code: true, titleEn: true, titleHi: true } },
         competency: { select: { id: true, code: true, nameEn: true, nameHi: true } },
         _count: { select: { questions: true } },
         submissions: {
@@ -190,7 +190,7 @@ export async function POST(request: Request) {
         },
       },
       include: {
-        course: { select: { id: true, titleEn: true, titleHi: true } },
+        course: { select: { id: true, code: true, titleEn: true, titleHi: true } },
         competency: { select: { id: true, code: true, nameEn: true, nameHi: true } },
         questions: { orderBy: { orderIndex: "asc" } },
       },

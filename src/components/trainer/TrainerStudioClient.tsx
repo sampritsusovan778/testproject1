@@ -5,11 +5,14 @@ import {
   BookOpen,
   ClipboardCheck,
   FolderOpen,
-  LayoutDashboard,
+  MessageSquare,
   RefreshCw,
-  ShieldAlert,
+  ShieldCheck,
+  Star,
+  UserCog,
 } from "lucide-react";
 import type { HeaderUser } from "@/components/PortalHeader";
+import { useLanguage } from "@/components/LanguageProvider";
 import type { Locale } from "@/lib/i18n";
 import type {
   AssessmentDTO,
@@ -19,27 +22,35 @@ import type {
   LibraryResourceDTO,
   TrainerProfileDTO,
 } from "./types";
-import { OverviewProfileTab } from "./OverviewProfileTab";
+import { FacultyProfileTab, FeedbackFeedTab } from "./OverviewProfileTab";
 import { CourseBuilderTab } from "./CourseBuilderTab";
 import { LibraryTab } from "./LibraryTab";
-import { AssessmentBuilderTab, IntegrityAuditTab } from "./AssessmentIntegrityTab";
+import { McqIntegrityTab } from "./AssessmentIntegrityTab";
 
 interface TrainerStudioClientProps {
   user: HeaderUser;
-  locale: Locale;
+  locale?: Locale;
 }
 
-type TabKey = "overview" | "courses" | "library" | "assessments" | "integrity";
+type TabKey = "courses" | "library" | "mcq_integrity" | "feedback" | "profile";
 
-export function TrainerStudioClient({ user, locale }: TrainerStudioClientProps) {
-  const [activeTab, setActiveTab] = useState<TabKey>("overview");
+function fallbackEmpCode(user: HeaderUser): string {
+  return user.employeeCode || `IMD-FAC-${user.id.slice(-4).toUpperCase()}`;
+}
+
+export function TrainerStudioClient({ user }: TrainerStudioClientProps) {
+  const { locale } = useLanguage();
+  const [activeTab, setActiveTab] = useState<TabKey>("courses");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [profile, setProfile] = useState<TrainerProfileDTO>({
+    cadre: "Scientist Cadre",
     qualifications: "",
     experienceYears: 0,
     bio: "",
+    bioEn: "",
+    bioHi: "",
     subjectExpertiseTags: [],
     avgRating: 0,
     ratingCount: 0,
@@ -73,9 +84,15 @@ export function TrainerStudioClient({ user, locale }: TrainerStudioClientProps) 
       ]);
 
       setProfile({
-        ...profJson.profile,
-        avgRating: profJson.ratingSummary?.avgRating ?? profJson.profile.avgRating ?? 0,
-        ratingCount: profJson.ratingSummary?.ratingCount ?? profJson.profile.ratingCount ?? 0,
+        cadre: profJson.profile?.cadre ?? "Scientist Cadre",
+        qualifications: profJson.profile?.qualifications ?? "",
+        experienceYears: profJson.profile?.experienceYears ?? 0,
+        bio: profJson.profile?.bio ?? "",
+        bioEn: profJson.profile?.bioEn ?? profJson.profile?.bio ?? "",
+        bioHi: profJson.profile?.bioHi ?? "",
+        subjectExpertiseTags: profJson.profile?.subjectExpertiseTags ?? [],
+        avgRating: profJson.ratingSummary?.avgRating ?? profJson.profile?.avgRating ?? 0,
+        ratingCount: profJson.ratingSummary?.ratingCount ?? profJson.profile?.ratingCount ?? 0,
       });
       setFeedbacks(profJson.feedbacks ?? []);
       setCompetencies(profJson.competencies ?? []);
@@ -93,99 +110,167 @@ export function TrainerStudioClient({ user, locale }: TrainerStudioClientProps) 
     void loadAll();
   }, [loadAll]);
 
-  const kpis = {
-    totalCourses: courses.length,
-    publishedCourses: courses.filter((c) => c.isPublished).length,
-    libraryCount: library.length,
-    assessmentCount: assessments.length,
-    flaggedSubmissions: assessments.reduce(
-      (sum, a) => sum + a.integritySummary.flagged + a.integritySummary.autoSubmitted,
-      0
-    ),
-  };
+  const totalEnrollments = courses.reduce((acc, c) => acc + c.enrollmentCount, 0);
+  const flaggedSubmissions = assessments.reduce(
+    (sum, a) => sum + a.integritySummary.flagged + a.integritySummary.autoSubmitted,
+    0
+  );
+  const empCode = fallbackEmpCode(user);
 
-  const tabs: Array<{ key: TabKey; labelEn: string; labelHi: string; icon: typeof LayoutDashboard }> = [
-    { key: "overview", labelEn: "Overview & Profile", labelHi: "अवलोकन व प्रोफ़ाइल", icon: LayoutDashboard },
-    { key: "courses", labelEn: "Course Builder", labelHi: "पाठ्यक्रम बिल्डर", icon: BookOpen },
-    { key: "library", labelEn: "Shared Library", labelHi: "साझा पुस्तकालय", icon: FolderOpen },
-    { key: "assessments", labelEn: "Proctored MCQs", labelHi: "प्रॉक्टर्ड MCQ", icon: ClipboardCheck },
-    { key: "integrity", labelEn: "Integrity & Resets", labelHi: "अखंडता ऑडिट", icon: ShieldAlert },
+  const tabs: Array<{
+    key: TabKey;
+    labelEn: string;
+    labelHi: string;
+    icon: typeof BookOpen;
+  }> = [
+    {
+      key: "courses",
+      labelEn: "Courses & Cohort",
+      labelHi: "पाठ्यक्रम व समूह",
+      icon: BookOpen,
+    },
+    {
+      key: "library",
+      labelEn: "Shared Library",
+      labelHi: "साझा पुस्तकालय",
+      icon: FolderOpen,
+    },
+    {
+      key: "mcq_integrity",
+      labelEn: "MCQ & Integrity",
+      labelHi: "MCQ व अखंडता",
+      icon: ClipboardCheck,
+    },
+    {
+      key: "feedback",
+      labelEn: "Trainee Feedback",
+      labelHi: "प्रशिक्षु प्रतिक्रिया",
+      icon: MessageSquare,
+    },
+    {
+      key: "profile",
+      labelEn: "Faculty Profile",
+      labelHi: "संकाय प्रोफ़ाइल",
+      icon: UserCog,
+    },
   ];
 
   return (
-    <main className="flex-1">
-      {/* Studio Banner */}
-      <section className="bg-[#0b2545] text-white border-b-4 border-[#0e7490]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-200">
-                Portal 1 · Approved Faculty Studio
-              </p>
-              <h1 className="text-2xl font-extrabold mt-0.5">{user.name}</h1>
-              <p className="text-xs text-slate-300 mt-0.5">{user.division}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setLoading(true);
-                void loadAll();
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-semibold cursor-pointer self-start sm:self-auto"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-              Refresh Live Data
-            </button>
-          </div>
-
-          <div className="flex flex-wrap gap-2 mt-5" role="tablist">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.key;
-              return (
+    <main className="flex-1 bg-[#f8fafc] py-6 sm:py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* 1. TOP FACULTY IDENTITY & 4-TILE KPI BANNER */}
+        <section className="rounded-2xl bg-white border border-slate-200 p-6 shadow-xs">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+            <div className="space-y-2 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-[#ea580c] text-[11px] font-bold uppercase tracking-wider">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  APPROVED FACULTY • <span className="font-mono">{empCode}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold tabular-nums">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                  {profile.ratingCount > 0 ? profile.avgRating.toFixed(1) : "—"} (
+                  {profile.ratingCount})
+                </span>
                 <button
-                  key={tab.key}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-t-md text-xs font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? "bg-[#f4f7fa] text-[#0b2545]"
-                      : "bg-white/10 text-slate-200 hover:bg-white/20"
-                  }`}
+                  onClick={() => {
+                    setLoading(true);
+                    void loadAll();
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[11px] font-semibold cursor-pointer"
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{locale === "hi" ? tab.labelHi : tab.labelEn}</span>
+                  <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} />
+                  Sync
                 </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+              </div>
+              <h1 className="font-bold text-2xl text-[#0c2d57] leading-tight truncate">
+                {user.name}
+              </h1>
+              <p className="text-sm text-slate-600">
+                {[profile.cadre || "Scientist Cadre", user.division].filter(Boolean).join(" • ")}
+              </p>
+            </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            {/* 4-Tile KPI Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
+              <div className="rounded-xl bg-blue-50 border border-blue-100 p-3.5 min-w-[125px]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#154c8a]">
+                  Courses Managed
+                </p>
+                <p className="text-2xl font-extrabold text-[#0c2d57] tabular-nums mt-0.5">
+                  {courses.length}
+                </p>
+              </div>
+              <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-3.5 min-w-[125px]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#15803d]">
+                  Total Enrollments
+                </p>
+                <p className="text-2xl font-extrabold text-emerald-900 tabular-nums mt-0.5">
+                  {totalEnrollments}
+                </p>
+              </div>
+              <div className="rounded-xl bg-amber-50 border border-amber-100 p-3.5 min-w-[125px]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
+                  Published MCQs
+                </p>
+                <p className="text-2xl font-extrabold text-amber-900 tabular-nums mt-0.5">
+                  {assessments.length}
+                </p>
+              </div>
+              <div className="rounded-xl bg-red-50 border border-red-100 p-3.5 min-w-[125px]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-red-700">
+                  Integrity Flags
+                </p>
+                <p className="text-2xl font-extrabold text-red-800 tabular-nums mt-0.5">
+                  {flaggedSubmissions}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. 5 MATCHING ROUNDED-XL STUDIO TABS */}
+        <nav
+          className="flex flex-wrap gap-2"
+          role="tablist"
+          aria-label="Trainer Studio sections"
+        >
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.key)}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[#0c2d57] text-white border-[#0c2d57] shadow-xs"
+                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-[#0c2d57]"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{locale === "hi" ? tab.labelHi : tab.labelEn}</span>
+              </button>
+            );
+          })}
+        </nav>
+
         {error && (
-          <div className="mb-5 p-3 rounded-md bg-red-50 border border-red-200 text-red-800 text-xs font-medium">
+          <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold">
             {error}
           </div>
         )}
 
         {loading ? (
-          <div className="bg-white border border-[#dbe3ec] rounded-lg p-12 text-center text-sm text-slate-500">
+          <div className="rounded-2xl bg-white border border-slate-200 p-12 text-center text-sm text-slate-500">
             Loading Faculty Studio telemetry from Neon PostgreSQL...
           </div>
         ) : (
           <>
-            {activeTab === "overview" && (
-              <OverviewProfileTab
-                locale={locale}
-                profile={profile}
-                feedbacks={feedbacks}
-                kpis={kpis}
-                onProfileSaved={(updated) => setProfile(updated)}
-              />
-            )}
             {activeTab === "courses" && (
               <CourseBuilderTab
                 locale={locale}
@@ -203,8 +288,8 @@ export function TrainerStudioClient({ user, locale }: TrainerStudioClientProps) 
                 onRefresh={loadAll}
               />
             )}
-            {activeTab === "assessments" && (
-              <AssessmentBuilderTab
+            {activeTab === "mcq_integrity" && (
+              <McqIntegrityTab
                 locale={locale}
                 assessments={assessments}
                 courses={courses}
@@ -212,11 +297,18 @@ export function TrainerStudioClient({ user, locale }: TrainerStudioClientProps) 
                 onRefresh={loadAll}
               />
             )}
-            {activeTab === "integrity" && (
-              <IntegrityAuditTab
+            {activeTab === "feedback" && (
+              <FeedbackFeedTab
                 locale={locale}
-                assessments={assessments}
-                onRefresh={loadAll}
+                profile={profile}
+                feedbacks={feedbacks}
+              />
+            )}
+            {activeTab === "profile" && (
+              <FacultyProfileTab
+                locale={locale}
+                profile={profile}
+                onProfileSaved={(updated) => setProfile(updated)}
               />
             )}
           </>

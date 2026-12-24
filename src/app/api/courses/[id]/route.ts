@@ -94,6 +94,7 @@ export async function PATCH(
       return tx.course.update({
         where: { id },
         data: {
+          ...(parsed.data.code !== undefined ? { code: parsed.data.code.trim() || null } : {}),
           ...(parsed.data.titleEn !== undefined ? { titleEn: parsed.data.titleEn } : {}),
           ...(parsed.data.titleHi !== undefined ? { titleHi: parsed.data.titleHi } : {}),
           ...(parsed.data.descriptionEn !== undefined
@@ -106,6 +107,9 @@ export async function PATCH(
             ? { competencyId: parsed.data.competencyId }
             : {}),
           ...(parsed.data.difficulty !== undefined ? { difficulty: parsed.data.difficulty } : {}),
+          ...(parsed.data.estimatedHours !== undefined
+            ? { estimatedHours: parsed.data.estimatedHours }
+            : {}),
           ...(parsed.data.isPublished !== undefined
             ? { isPublished: parsed.data.isPublished }
             : {}),

@@ -15,9 +15,12 @@ export interface CompetencyItem {
 }
 
 export interface TrainerProfileDTO {
+  cadre: string;
   qualifications: string;
   experienceYears: number;
   bio: string;
+  bioEn: string;
+  bioHi: string;
   subjectExpertiseTags: string[];
   avgRating: number;
   ratingCount: number;
@@ -28,8 +31,8 @@ export interface FeedbackItemDTO {
   rating: number;
   comment: string;
   createdAt: string;
-  course: { id: string; titleEn: string; titleHi: string };
-  trainee: { name: string; division: string };
+  course: { id: string; code: string; titleEn: string; titleHi: string };
+  trainee: { name: string; division: string; cadre?: string; designation?: string };
 }
 
 export interface ModuleDTO {
@@ -53,6 +56,7 @@ export interface RosterRowDTO {
   status: EnrollmentStatus;
   progressPct: number;
   updatedAt: string;
+  completedAt: string | null;
   certificate: {
     code: string;
     scorePct: number;
@@ -63,6 +67,7 @@ export interface RosterRowDTO {
 
 export interface CourseDTO {
   id: string;
+  code: string;
   titleEn: string;
   titleHi: string;
   descriptionEn: string;
@@ -70,11 +75,18 @@ export interface CourseDTO {
   trainerId: string;
   competencyId: string;
   difficulty: "Beginner" | "Intermediate" | "Advanced" | string;
+  estimatedHours: number;
   isPublished: boolean;
   createdAt: string;
   updatedAt: string;
   competency: { id: string; code: string; nameEn: string; nameHi: string; domain: string };
-  trainer: { id: string; name: string; division: string };
+  trainer: {
+    id: string;
+    name: string;
+    division: string;
+    avgRating?: number;
+    ratingCount?: number;
+  };
   modules: ModuleDTO[];
   moduleCount: number;
   totalDurationMinutes: number;
@@ -100,7 +112,7 @@ export interface LibraryResourceDTO {
   isOwner: boolean;
   trainer: { id: string; name: string; division: string };
   competency: { id: string; code: string; nameEn: string; nameHi: string } | null;
-  course: { id: string; titleEn: string; titleHi: string } | null;
+  course: { id: string; code?: string | null; titleEn: string; titleHi: string } | null;
 }
 
 export interface ViolationLogEntry {
@@ -150,7 +162,7 @@ export interface AssessmentDTO {
   enableProctoring: boolean;
   requireWebcam: boolean;
   createdAt: string;
-  course: { id: string; titleEn: string; titleHi: string } | null;
+  course: { id: string; code?: string | null; titleEn: string; titleHi: string } | null;
   competency: { id: string; code: string; nameEn: string; nameHi: string } | null;
   questions: QuestionDTO[];
   questionCount: number;

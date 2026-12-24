@@ -72,6 +72,7 @@ model User {
   role           Role           @default(TRAINEE)
   approvalStatus ApprovalStatus @default(PENDING)
   division       String
+  employeeCode   String?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
@@ -90,13 +91,17 @@ model User {
 }
 
 model TraineeProfile {
-  id                      String  @id @default(cuid())
-  userId                  String  @unique
+  id                      String   @id @default(cuid())
+  userId                  String   @unique
   cadre                   String?
   designation             String?
-  baselineCompleted       Boolean @default(false)
-  competencyBreakdownJson Json?   @default("{}")
-  credentialsJson         Json?   @default("[]")
+  qualifications          String?
+  workExperience          String?
+  subjectInterests        String[] @default([])
+  technicalSkills         String[] @default([])
+  baselineCompleted       Boolean  @default(false)
+  competencyBreakdownJson Json?    @default("{}")
+  credentialsJson         Json?    @default("[]")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -104,9 +109,12 @@ model TraineeProfile {
 model TrainerProfile {
   id                   String   @id @default(cuid())
   userId               String   @unique
+  cadre                String?
   qualifications       String
   experienceYears      Int      @default(0)
   bio                  String
+  bioEn                String?
+  bioHi                String?
   subjectExpertiseTags String[] @default([])
   avgRating            Float    @default(0)
   ratingCount          Int      @default(0)
@@ -133,17 +141,19 @@ model Competency {
 }
 
 model Course {
-  id            String   @id @default(cuid())
-  titleEn       String
-  titleHi       String
-  descriptionEn String
-  descriptionHi String
-  trainerId     String
-  competencyId  String
-  difficulty    String   @default("Intermediate")
-  isPublished   Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id             String   @id @default(cuid())
+  code           String?
+  titleEn        String
+  titleHi        String
+  descriptionEn  String
+  descriptionHi  String
+  trainerId      String
+  competencyId   String
+  difficulty     String   @default("Intermediate")
+  estimatedHours Float?
+  isPublished    Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   trainer          User                     @relation("CourseTrainer", fields: [trainerId], references: [id], onDelete: Restrict)
   competency       Competency               @relation(fields: [competencyId], references: [id], onDelete: Restrict)

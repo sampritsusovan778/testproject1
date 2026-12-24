@@ -20,7 +20,12 @@ export async function GET() {
         select: { id: true, code: true, nameEn: true, nameHi: true, domain: true },
       },
       trainer: {
-        select: { id: true, name: true, division: true },
+        select: {
+          id: true,
+          name: true,
+          division: true,
+          trainerProfile: { select: { avgRating: true, ratingCount: true } },
+        },
       },
       modules: {
         orderBy: { orderIndex: "asc" },
@@ -55,6 +60,7 @@ export async function GET() {
     const certByTrainee = new Map(course.certificates.map((c) => [c.traineeId, c]));
     return {
       id: course.id,
+      code: course.code || course.competency.code,
       titleEn: course.titleEn,
       titleHi: course.titleHi,
       descriptionEn: course.descriptionEn,
@@ -62,11 +68,24 @@ export async function GET() {
       trainerId: course.trainerId,
       competencyId: course.competencyId,
       difficulty: course.difficulty,
+      estimatedHours:
+        course.estimatedHours ??
+        Number(
+          (
+            course.modules.reduce((acc, m) => acc + m.durationMinutes, 0) / 60
+          ).toFixed(1)
+        ),
       isPublished: course.isPublished,
       createdAt: course.createdAt.toISOString(),
       updatedAt: course.updatedAt.toISOString(),
       competency: course.competency,
-      trainer: course.trainer,
+      trainer: {
+        id: course.trainer.id,
+        name: course.trainer.name,
+        division: course.trainer.division,
+        avgRating: course.trainer.trainerProfile?.avgRating ?? 0,
+        ratingCount: course.trainer.trainerProfile?.ratingCount ?? 0,
+      },
       modules: course.modules,
       moduleCount: course.modules.length,
       totalDurationMinutes: course.modules.reduce((acc, m) => acc + m.durationMinutes, 0),
@@ -83,6 +102,7 @@ export async function GET() {
           status: enr.status,
           progressPct: enr.progressPct,
           updatedAt: enr.updatedAt.toISOString(),
+          completedAt: enr.status === "COMPLETED" ? enr.updatedAt.toISOString() : null,
           certificate: cert
             ? {
                 code: cert.code,
@@ -140,6 +160,7 @@ export async function POST(request: Request) {
 
     const created = await prisma.course.create({
       data: {
+        code: parsed.data.code?.trim() || competency.code,
         titleEn: parsed.data.titleEn,
         titleHi: parsed.data.titleHi || parsed.data.titleEn,
         descriptionEn: parsed.data.descriptionEn,
@@ -147,6 +168,7 @@ export async function POST(request: Request) {
         trainerId: user.id,
         competencyId: parsed.data.competencyId,
         difficulty: parsed.data.difficulty,
+        estimatedHours: parsed.data.estimatedHours ?? null,
         isPublished: parsed.data.isPublished ?? false,
         modules: {
           create: parsed.data.modules.map((m, idx) => ({

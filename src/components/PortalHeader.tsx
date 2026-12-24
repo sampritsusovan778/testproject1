@@ -24,6 +24,7 @@ export interface HeaderUser {
   role: "TRAINEE" | "TRAINER" | "ADMIN";
   approvalStatus: "PENDING" | "APPROVED" | "REJECTED";
   division: string;
+  employeeCode?: string | null;
 }
 
 interface PortalHeaderProps {

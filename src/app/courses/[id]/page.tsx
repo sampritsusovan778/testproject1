@@ -51,6 +51,7 @@ export default async function CoursePlayerPage({
       locale={locale}
       course={{
         id: course.id,
+        code: course.code,
         titleEn: course.titleEn,
         titleHi: course.titleHi,
         descriptionEn: course.descriptionEn,

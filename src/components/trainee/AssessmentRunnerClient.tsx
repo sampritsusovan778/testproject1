@@ -454,123 +454,118 @@ export function AssessmentRunnerClient({
 
       {/* ACTIVE EXAM RUNNER */}
       {phase === "running" && (
-        <div className="proctored-exam-protected grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-9 space-y-5">
-            <div className="sticky top-16 z-30 bg-[#0b2545] text-white rounded-lg px-5 py-3 flex flex-wrap items-center justify-between gap-3 shadow">
-              <h1 className="text-sm font-bold truncate">{title}</h1>
-              <div className="flex items-center gap-4 text-xs font-bold">
-                <span className="inline-flex items-center gap-1.5 text-cyan-200 tabular-nums">
-                  <Clock className="w-4 h-4" />
-                  {formatTimer(secondsLeft)}
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded ${
-                    violations.length > 0
-                      ? "bg-red-600 text-white"
-                      : "bg-emerald-600/80 text-white"
-                  }`}
-                >
-                  Strikes: {violations.length}/{MAX_STRIKES}
-                </span>
-              </div>
-            </div>
-
-            {violations.length > 0 && (
-              <div className="p-3 rounded-md bg-amber-50 border border-amber-300 text-xs text-amber-900 flex items-center gap-2 font-semibold">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>
-                  Latest integrity flag: {violations[violations.length - 1].type} —{" "}
-                  {violations[violations.length - 1].detail}
-                </span>
-              </div>
-            )}
-
-            <div className="space-y-4">
-              {assessment.questions.map((q, idx) => {
-                const options =
-                  locale === "hi" && q.optionsHi.length === q.optionsEn.length
-                    ? q.optionsHi
-                    : q.optionsEn;
-                return (
-                  <div
-                    key={q.id}
-                    className="bg-white border border-[#dbe3ec] rounded-lg p-5 space-y-3"
-                  >
-                    <p className="text-sm font-bold text-[#0b2545]">
-                      <span className="text-[#0e7490] mr-2">Q{idx + 1}.</span>
-                      {pickLocalized(locale, q.promptEn, q.promptHi)}
-                    </p>
-                    <div className="space-y-2">
-                      {options.map((opt, optIdx) => {
-                        const checked = answers[q.id] === optIdx;
-                        return (
-                          <label
-                            key={optIdx}
-                            className={`flex items-center gap-3 p-3 rounded-md border text-xs cursor-pointer transition-colors ${
-                              checked
-                                ? "bg-cyan-50 border-[#0e7490] text-[#0b2545] font-semibold"
-                                : "bg-slate-50 border-slate-200 hover:bg-slate-100"
-                            }`}
-                          >
-                            <input
-                              type="radio"
-                              name={`q-${q.id}`}
-                              checked={checked}
-                              onChange={() =>
-                                setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
-                              }
-                              className="accent-[#0e7490]"
-                            />
-                            <span>{opt}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => void submitExam(false)}
-                className="px-6 py-2.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+        <div className="proctored-exam-protected max-w-4xl mx-auto space-y-5 pb-28">
+          <div className="sticky top-16 z-30 bg-[#0c2d57] text-white rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <h1 className="text-sm font-bold truncate">{title}</h1>
+            <div className="flex items-center gap-4 text-xs font-bold">
+              <span className="inline-flex items-center gap-1.5 text-sky-200 tabular-nums">
+                <Clock className="w-4 h-4" />
+                {formatTimer(secondsLeft)}
+              </span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full ${
+                  violations.length > 0
+                    ? "bg-red-600 text-white"
+                    : "bg-[#15803d] text-white"
+                }`}
               >
-                {submitting ? "Grading & Submitting..." : "Submit Assessment"}
-              </button>
+                Strikes: {violations.length}/{MAX_STRIKES}
+              </span>
             </div>
           </div>
 
-          <aside className="lg:col-span-3 space-y-4 lg:sticky lg:top-20">
-            {assessment.requireWebcam && assessment.enableProctoring && (
-              <WebcamProctor
-                active={phase === "running"}
-                strikeCount={violations.length}
-                maxStrikes={MAX_STRIKES}
-                onViolation={(ev: ProctorViolationEvent) => registerViolation(ev)}
-              />
-            )}
-
-            <div className="bg-white border border-[#dbe3ec] rounded-lg p-4 text-xs space-y-2">
-              <p className="font-bold text-[#0b2545]">Answered Progress</p>
-              <p className="text-slate-600 tabular-nums">
-                {Object.keys(answers).length} / {assessment.questions.length} answered
-              </p>
-              <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-[#0e7490]"
-                  style={{
-                    width: `${
-                      (Object.keys(answers).length / Math.max(1, assessment.questions.length)) *
-                      100
-                    }%`,
-                  }}
-                />
-              </div>
+          {violations.length > 0 && (
+            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 flex items-center gap-2 font-semibold">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>
+                Latest integrity flag: {violations[violations.length - 1].type} —{" "}
+                {violations[violations.length - 1].detail}
+              </span>
             </div>
-          </aside>
+          )}
+
+          <div className="rounded-xl bg-white border border-slate-200 px-4 py-3 flex items-center gap-4 text-xs">
+            <span className="font-bold text-[#0c2d57] shrink-0 tabular-nums">
+              {Object.keys(answers).length} / {assessment.questions.length} answered
+            </span>
+            <div className="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-[#15803d] transition-all"
+                style={{
+                  width: `${
+                    (Object.keys(answers).length / Math.max(1, assessment.questions.length)) *
+                    100
+                  }%`,
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {assessment.questions.map((q, idx) => {
+              const options =
+                locale === "hi" && q.optionsHi.length === q.optionsEn.length
+                  ? q.optionsHi
+                  : q.optionsEn;
+              return (
+                <div
+                  key={q.id}
+                  className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3"
+                >
+                  <p className="text-sm font-bold text-[#0c2d57]">
+                    <span className="text-[#154c8a] mr-2">Q{idx + 1}.</span>
+                    {pickLocalized(locale, q.promptEn, q.promptHi)}
+                  </p>
+                  <div className="space-y-2">
+                    {options.map((opt, optIdx) => {
+                      const checked = answers[q.id] === optIdx;
+                      return (
+                        <label
+                          key={optIdx}
+                          className={`flex items-center gap-3 p-3 rounded-xl border text-xs cursor-pointer transition-colors ${
+                            checked
+                              ? "bg-blue-50 border-[#154c8a] text-[#0c2d57] font-semibold"
+                              : "bg-slate-50 border-slate-200 hover:bg-slate-100"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name={`q-${q.id}`}
+                            checked={checked}
+                            onChange={() =>
+                              setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
+                            }
+                            className="accent-[#154c8a]"
+                          />
+                          <span>{opt}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void submitExam(false)}
+              className="px-6 py-2.5 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+            >
+              {submitting ? "Grading & Submitting..." : "Submit Assessment"}
+            </button>
+          </div>
+
+          {assessment.requireWebcam && assessment.enableProctoring && (
+            <WebcamProctor
+              active={phase === "running"}
+              strikeCount={violations.length}
+              maxStrikes={MAX_STRIKES}
+              onViolation={(ev: ProctorViolationEvent) => registerViolation(ev)}
+            />
+          )}
         </div>
       )}
 

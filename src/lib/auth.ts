@@ -15,6 +15,7 @@ export interface SessionUser {
   role: Role;
   approvalStatus: ApprovalStatus;
   division: string;
+  employeeCode?: string | null;
 }
 
 interface SessionPayload {
@@ -110,6 +111,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       role: true,
       approvalStatus: true,
       division: true,
+      employeeCode: true,
     },
   });
 

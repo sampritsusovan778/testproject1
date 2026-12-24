@@ -14,7 +14,7 @@ export async function GET() {
     include: {
       trainer: { select: { id: true, name: true, division: true } },
       competency: { select: { id: true, code: true, nameEn: true, nameHi: true } },
-      course: { select: { id: true, titleEn: true, titleHi: true } },
+      course: { select: { id: true, code: true, titleEn: true, titleHi: true } },
     },
   });
 
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
       include: {
         trainer: { select: { id: true, name: true, division: true } },
         competency: { select: { id: true, code: true, nameEn: true, nameHi: true } },
-        course: { select: { id: true, titleEn: true, titleHi: true } },
+        course: { select: { id: true, code: true, titleEn: true, titleHi: true } },
       },
     });
 

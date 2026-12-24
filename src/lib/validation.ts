@@ -164,9 +164,12 @@ export const signupSchema = z.object({
 });
 
 export const trainerProfileUpdateSchema = z.object({
+  cadre: z.string().trim().max(120).optional(),
   qualifications: z.string().trim().min(2).max(300),
   experienceYears: z.coerce.number().int().min(0).max(60),
-  bio: z.string().trim().max(2000),
+  bio: z.string().trim().max(2000).optional(),
+  bioEn: z.string().trim().max(2000).optional(),
+  bioHi: z.string().trim().max(2000).optional(),
   subjectExpertiseTags: z.array(z.string().trim().min(1).max(60)).max(25),
 });
 
@@ -183,12 +186,14 @@ export const moduleInputSchema = z.object({
 });
 
 export const courseCreateSchema = z.object({
+  code: z.string().trim().max(40).optional(),
   titleEn: z.string().trim().min(3).max(200),
   titleHi: z.string().trim().max(200).optional().default(""),
   descriptionEn: z.string().trim().min(10).max(3000),
   descriptionHi: z.string().trim().max(3000).optional().default(""),
   competencyId: z.string().trim().min(1),
   difficulty: z.enum(["Beginner", "Intermediate", "Advanced"]).default("Intermediate"),
+  estimatedHours: z.coerce.number().min(0.25).max(500).optional(),
   isPublished: z.boolean().optional().default(false),
   modules: z.array(moduleInputSchema).optional().default([]),
 });
@@ -207,6 +212,8 @@ export const libraryCreateSchema = z.object({
   fileSizeBytes: z.coerce.number().int().min(0).max(MAX_UPLOAD_BYTES).nullable().optional(),
   mimeType: z.string().trim().max(120).nullable().optional(),
 });
+
+export const libraryUpdateSchema = libraryCreateSchema.partial();
 
 export const questionInputSchema = z.object({
   id: z.string().optional(),
@@ -288,8 +295,10 @@ export const credentialItemSchema = z.object({
   id: z.string().trim().min(1).max(80),
   title: z.string().trim().min(2).max(160),
   issuer: z.string().trim().min(2).max(160),
-  fileUrl: z.string().trim().min(1).max(500),
-  mimeType: z.string().trim().max(120).optional().default("application/pdf"),
+  issueYear: z.string().trim().max(20).optional(),
+  fileUrl: z.string().trim().max(500).optional().default(""),
+  mimeType: z.string().trim().max(120).optional().default(""),
+  source: z.enum(["MANUAL", "UPLOAD"]).optional(),
   uploadedAt: z.string().trim().min(1),
 });
 
@@ -298,7 +307,11 @@ export const traineeProfileUpdateSchema = z.object({
   division: z.string().trim().min(2).max(120).optional(),
   cadre: z.string().trim().max(120).optional(),
   designation: z.string().trim().max(120).optional(),
-  credentialsJson: z.array(credentialItemSchema).max(20).optional(),
+  qualifications: z.string().trim().max(300).optional(),
+  workExperience: z.string().trim().max(2000).optional(),
+  subjectInterests: z.array(z.string().trim().min(1).max(60)).max(25).optional(),
+  technicalSkills: z.array(z.string().trim().min(1).max(60)).max(25).optional(),
+  credentialsJson: z.array(credentialItemSchema).max(30).optional(),
 });
 
 export const violationLogSchema = z.object({

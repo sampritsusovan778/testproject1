@@ -21,7 +21,14 @@ export async function GET() {
         competency: {
           select: { id: true, code: true, nameEn: true, nameHi: true, domain: true },
         },
-        trainer: { select: { id: true, name: true, division: true } },
+        trainer: {
+          select: {
+            id: true,
+            name: true,
+            division: true,
+            trainerProfile: { select: { avgRating: true, ratingCount: true } },
+          },
+        },
         modules: {
           orderBy: { orderIndex: "asc" },
           select: { id: true, durationMinutes: true, type: true, titleEn: true, titleHi: true },
@@ -50,13 +57,25 @@ export async function GET() {
     const cert = certMap.get(c.id);
     return {
       id: c.id,
+      code: c.code || c.competency.code,
       titleEn: c.titleEn,
       titleHi: c.titleHi,
       descriptionEn: c.descriptionEn,
       descriptionHi: c.descriptionHi,
       difficulty: c.difficulty,
+      estimatedHours:
+        c.estimatedHours ??
+        Number(
+          (c.modules.reduce((acc, m) => acc + m.durationMinutes, 0) / 60).toFixed(1)
+        ),
       competency: c.competency,
-      trainer: c.trainer,
+      trainer: {
+        id: c.trainer.id,
+        name: c.trainer.name,
+        division: c.trainer.division,
+        avgRating: c.trainer.trainerProfile?.avgRating ?? 0,
+        ratingCount: c.trainer.trainerProfile?.ratingCount ?? 0,
+      },
       moduleCount: c.modules.length,
       totalDurationMinutes: c.modules.reduce((acc, m) => acc + m.durationMinutes, 0),
       linkedAssessments: c.assessments,
