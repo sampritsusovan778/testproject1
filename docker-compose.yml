@@ -1,0 +1,28 @@
+# Local PostgreSQL 16 database for offline development (keeps schema on PostgreSQL).
+# Start with:   docker compose up -d
+# Stop with:    docker compose down
+#
+# Use this DATABASE_URL in `.env`:
+#   DATABASE_URL="postgresql://postgres:password@localhost:5432/vidyasathi?schema=public"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vidyasathi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: vidyasathi
+    ports:
+      - "5432:5432"
+    volumes:
+      - vidyasathi_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d vidyasathi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  vidyasathi_pgdata:

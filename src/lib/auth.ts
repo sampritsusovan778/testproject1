@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { ApprovalStatus, Role } from "@prisma/client";
-import { prisma } from "./prisma";
+import { formatDbError, prisma } from "./prisma";
 
 export const SESSION_COOKIE_NAME = "vs_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -101,19 +101,24 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const payload = verifySessionToken(token);
   if (!payload) return null;
 
-  const user = await prisma.user.findUnique({
-    where: { id: payload.uid },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      role: true,
-      approvalStatus: true,
-      division: true,
-    },
-  });
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: payload.uid },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        approvalStatus: true,
+        division: true,
+      },
+    });
 
-  return user;
+    return user;
+  } catch (err) {
+    console.error(`[auth] ${formatDbError(err)}`);
+    throw new Error(formatDbError(err));
+  }
 }
 
 export function isHttpsRequest(request?: Request): boolean {
@@ -187,6 +192,16 @@ export async function requireApprovedRole(
     };
   }
   return { user };
+}
+
+/**
+ * Thin compatibility wrapper around requireApprovedRole.
+ * Allows any approved user when allowedRoles is omitted, or checks allowedRoles when supplied.
+ */
+export async function requireApprovedUser(
+  allowedRoles?: Role[]
+): Promise<{ user: SessionUser } | { error: NextResponse }> {
+  return requireApprovedRole(allowedRoles ?? ["TRAINEE", "TRAINER", "ADMIN"]);
 }
 
 export function workspacePathForRole(role: Role): string {

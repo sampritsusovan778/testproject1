@@ -1,55 +1,140 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { GraduationCap, ShieldCheck } from "lucide-react";
 import { PortalHeader } from "@/components/PortalHeader";
 import { PortalFooter } from "@/components/PortalFooter";
+import {
+  TraineeDashboardClient,
+  type TraineeAssessmentItem,
+  type TraineeCertificateItem,
+  type TraineeCourseItem,
+} from "@/components/TraineeDashboardClient";
 import { getSessionUser } from "@/lib/auth";
 import { getServerLocale } from "@/lib/i18n-server";
+import { getCompetencyGapAnalysis } from "@/lib/competency";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-export default async function TraineePlaceholderPage() {
+export default async function TraineePage() {
   const [user, locale] = await Promise.all([getSessionUser(), getServerLocale()]);
 
   if (!user) redirect("/login/trainee");
   if (user.approvalStatus !== "APPROVED") redirect("/pending-approval");
   if (user.role !== "TRAINEE" && user.role !== "ADMIN") redirect("/trainer");
 
+  const [gapAnalysis, rawCourses, rawAssessments, rawCerts] = await Promise.all([
+    getCompetencyGapAnalysis(user.id),
+    prisma.course.findMany({
+      where: { isPublished: true },
+      orderBy: { updatedAt: "desc" },
+      include: {
+        competency: { select: { code: true, nameEn: true, nameHi: true } },
+        trainer: { select: { name: true, division: true } },
+        modules: { select: { id: true, durationMinutes: true } },
+        enrollments: {
+          where: { traineeId: user.id },
+          select: { status: true, progressPct: true, completedModuleIds: true },
+        },
+      },
+    }),
+    prisma.assessment.findMany({
+      orderBy: [{ isBaseline: "desc" }, { createdAt: "desc" }],
+      include: {
+        course: { select: { titleEn: true, titleHi: true } },
+        _count: { select: { questions: true } },
+        submissions: {
+          where: { traineeId: user.id },
+          select: { scorePct: true, passed: true },
+        },
+      },
+    }),
+    prisma.certificate.findMany({
+      where: { traineeId: user.id },
+      orderBy: { issuedAt: "desc" },
+      include: {
+        course: {
+          select: {
+            titleEn: true,
+            titleHi: true,
+            competency: { select: { code: true } },
+          },
+        },
+      },
+    }),
+  ]);
+
+  const courses: TraineeCourseItem[] = rawCourses.map((c) => {
+    const enr = c.enrollments[0] ?? null;
+    return {
+      id: c.id,
+      titleEn: c.titleEn,
+      titleHi: c.titleHi,
+      descriptionEn: c.descriptionEn,
+      descriptionHi: c.descriptionHi,
+      difficulty: c.difficulty,
+      competency: c.competency,
+      trainer: c.trainer,
+      moduleCount: c.modules.length,
+      totalDurationMinutes: c.modules.reduce((sum, m) => sum + m.durationMinutes, 0),
+      enrollment: enr
+        ? {
+            status: enr.status,
+            progressPct: enr.progressPct,
+            completedCount: enr.completedModuleIds.length,
+          }
+        : null,
+    };
+  });
+
+  const assessments: TraineeAssessmentItem[] = rawAssessments.map((a) => {
+    const bestScore =
+      a.submissions.length > 0
+        ? Math.max(...a.submissions.map((s) => s.scorePct))
+        : null;
+    return {
+      id: a.id,
+      titleEn: a.titleEn,
+      titleHi: a.titleHi,
+      isBaseline: a.isBaseline,
+      durationMinutes: a.durationMinutes,
+      passingScore: a.passingScore,
+      maxAttempts: a.maxAttempts,
+      deadline: a.deadline?.toISOString() ?? null,
+      enableProctoring: a.enableProctoring,
+      requireWebcam: a.requireWebcam,
+      questionCount: a._count.questions,
+      courseTitleEn: a.course?.titleEn ?? null,
+      courseTitleHi: a.course?.titleHi ?? null,
+      attemptsUsed: a.submissions.length,
+      bestScore,
+      passed: a.submissions.some((s) => s.passed),
+    };
+  });
+
+  const certificates: TraineeCertificateItem[] = rawCerts.map((cert) => ({
+    id: cert.id,
+    code: cert.code,
+    scorePct: cert.scorePct,
+    issuedAt: cert.issuedAt.toISOString(),
+    revokedAt: cert.revokedAt?.toISOString() ?? null,
+    courseTitleEn: cert.course.titleEn,
+    courseTitleHi: cert.course.titleHi,
+    competencyCode: cert.course.competency.code,
+  }));
+
   return (
     <>
       <PortalHeader locale={locale} user={user} />
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="bg-white border border-[#dbe3ec] rounded-lg shadow-sm p-8 space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-sky-50 border border-sky-200 text-[#0e7490] text-xs font-bold uppercase tracking-wider">
-            <GraduationCap className="w-4 h-4" />
-            <span>Trainee LMS Portal</span>
-          </div>
-          <h1 className="text-2xl font-bold text-[#0b2545]">
-            Welcome, {user.name}
-          </h1>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            This clean placeholder is reserved for the full Trainee LMS &amp; MediaPipe Edge ML
-            proctored player (scheduled outside Milestones A &amp; B). Your database schema,
-            enrollments, baseline competency profile, and certificates are already live in Neon
-            PostgreSQL.
-          </p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Link
-              href="/verify/IMD-CERT-2026-8421"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#0b2545] text-white text-xs font-semibold"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              Verify Sample Certificate
-            </Link>
-            <Link
-              href="/"
-              className="px-4 py-2 rounded-md border border-slate-300 text-[#0b2545] text-xs font-semibold"
-            >
-              Return to Public Portal
-            </Link>
-          </div>
-        </div>
-      </main>
+      <TraineeDashboardClient
+        locale={locale}
+        user={{ name: user.name, email: user.email, division: user.division }}
+        baselineCompleted={gapAnalysis.baselineCompleted}
+        designation={gapAnalysis.designation}
+        averageScore={gapAnalysis.averageScore}
+        competencies={gapAnalysis.items}
+        courses={courses}
+        assessments={assessments}
+        certificates={certificates}
+      />
       <PortalFooter locale={locale} />
     </>
   );
