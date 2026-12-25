@@ -22,7 +22,7 @@ export async function maybeIssueCourseCertificate(
   traineeId: string,
   courseId: string
 ): Promise<IssuedCertificateDTO | null> {
-  const [enrollment, linkedAssessments, existingActive] = await Promise.all([
+  const [enrollment, linkedAssessments, existingPair] = await Promise.all([
     prisma.enrollment.findUnique({
       where: { traineeId_courseId: { traineeId, courseId } },
       select: { status: true, progressPct: true },
@@ -31,9 +31,8 @@ export async function maybeIssueCourseCertificate(
       where: { courseId, isBaseline: false },
       select: { id: true },
     }),
-    prisma.certificate.findFirst({
-      where: { traineeId, courseId, revokedAt: null },
-      orderBy: { issuedAt: "desc" },
+    prisma.certificate.findUnique({
+      where: { traineeId_courseId: { traineeId, courseId } },
     }),
   ]);
 
@@ -41,15 +40,16 @@ export async function maybeIssueCourseCertificate(
     return null;
   }
 
-  if (existingActive) {
+  if (existingPair) {
+    if (existingPair.revokedAt) return null;
     return {
-      id: existingActive.id,
-      code: existingActive.code,
-      scorePct: existingActive.scorePct,
-      issuedAt: existingActive.issuedAt.toISOString(),
-      revokedAt: existingActive.revokedAt?.toISOString() ?? null,
-      courseId: existingActive.courseId,
-      traineeId: existingActive.traineeId,
+      id: existingPair.id,
+      code: existingPair.code,
+      scorePct: existingPair.scorePct,
+      issuedAt: existingPair.issuedAt.toISOString(),
+      revokedAt: null,
+      courseId: existingPair.courseId,
+      traineeId: existingPair.traineeId,
     };
   }
 

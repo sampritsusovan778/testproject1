@@ -143,6 +143,7 @@ model Competency {
 model Course {
   id             String   @id @default(cuid())
   code           String?
+  subject        String?
   titleEn        String
   titleHi        String
   descriptionEn  String
@@ -282,6 +283,8 @@ model Submission {
   scorePct          Float
   passed            Boolean
   proctoringStatus  ProctoringStatus @default(CLEAN)
+  violationCount    Int              @default(0)
+  autoSubmitted     Boolean          @default(false)
   violationLogsJson Json             @default("[]")
   submittedAt       DateTime         @default(now())
 
@@ -308,6 +311,7 @@ model Certificate {
   trainee User   @relation("TraineeCertificates", fields: [traineeId], references: [id], onDelete: Restrict)
   course  Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
 
+  @@unique([traineeId, courseId])
   @@index([traineeId])
   @@index([courseId])
 }

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IMD High-Resolution NWP &amp; Ensemble Verification — Briefing Deck</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Segoe UI", system-ui, sans-serif; background: #f8fafc; color: #0c2d57; line-height: 1.55; }
+    .stripe { height: 4px; background: linear-gradient(90deg, #ff9933 0% 33.33%, #ffffff 33.33% 66.66%, #138808 66.66% 100%); }
+    header { background: #0c2d57; color: #fff; padding: 1.5rem 2rem; border-bottom: 3px solid #15803d; }
+    header small { color: #bbf7d0; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; font-size: 0.72rem; }
+    header h1 { font-size: 1.5rem; margin-top: 0.25rem; }
+    main { max-width: 960px; margin: 1.5rem auto; padding: 0 1.25rem 3rem; display: grid; gap: 1rem; }
+    .slide { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 1.4rem; }
+    .tag { display: inline-block; background: #15803d; color: #fff; font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 4px; margin-bottom: 0.5rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+    .card { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 3px solid #15803d; border-radius: 6px; padding: 0.85rem; font-size: 0.84rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.85rem; }
+    th, td { border: 1px solid #cbd5e1; padding: 0.5rem 0.65rem; text-align: left; }
+    th { background: #0c2d57; color: #fff; }
+    footer { text-align: center; color: #64748b; font-size: 0.78rem; padding-bottom: 2rem; }
+  </style>
+</head>
+<body>
+  <div class="stripe"></div>
+  <header>
+    <small>MoES · IMD / NCMRWF · Operational NWP Briefing Deck</small>
+    <h1>Numerical Weather Prediction &amp; Ensemble Verification</h1>
+  </header>
+  <main>
+    <section class="slide">
+      <span class="tag">SLIDE 01 · DATA ASSIMILATION</span>
+      <h2>Observation Streams into 3D-Var / 4D-Var</h2>
+      <div class="grid">
+        <div class="card"><strong>Upper Air &amp; Surface</strong><br />Radiosondes, AWS/ARG networks, and ship/buoy pressure observations.</div>
+        <div class="card"><strong>Satellite Radiances</strong><br />INSAT-3DR atmospheric motion vectors, microwave sounders &amp; scatterometers.</div>
+        <div class="card"><strong>Doppler Radar Assimilation</strong><br />Radial velocity and reflectivity ingested into convection-permitting WRF.</div>
+      </div>
+    </section>
+    <section class="slide">
+      <span class="tag">SLIDE 02 · VERIFICATION METRICS</span>
+      <h2>Rainfall Forecast Skill Scorecard</h2>
+      <table>
+        <thead><tr><th>Metric</th><th>Ideal Value</th><th>Operational Use</th></tr></thead>
+        <tbody>
+          <tr><td>POD (Probability of Detection)</td><td>1.0</td><td>Fraction of observed heavy-rain events captured.</td></tr>
+          <tr><td>FAR (False Alarm Ratio)</td><td>0.0</td><td>Monitors over-warning fatigue across districts.</td></tr>
+          <tr><td>ETS (Equitable Threat Score)</td><td>1.0</td><td>Skill adjusted for random chance hits.</td></tr>
+          <tr><td>Brier Score (BS)</td><td>0.0</td><td>Accuracy of probabilistic ensemble rainfall guidance.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+  <footer>VidyaSathi — Capacity Connect (SIH PS 26075) · IMD NWP Division</footer>
+</body>
+</html>

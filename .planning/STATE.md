@@ -1,9 +1,7 @@
 # Project State
 
-- **Current Milestone:** Milestones A, B & C Complete
-- **Current Branch:** `trainee` (branched from `trainer` -> `main`)
-  - `main` (`200ac1f`): Milestone A — Public Landing Page & Core Shell + `/verify/[code]`
-  - `trainer` (`359b33d`): Milestone B — Trainer / Faculty Studio (`/trainer`)
-  - `trainee` (local HEAD): Milestone C — Portal 2: Trainee Closed-Loop LMS (`/trainee`, `/courses/[id]`, `/assessments/[id]`, `/certificates/[code]`)
-- **Build Status:** `tsc --noEmit` PASS, `next build` PASS (zero errors)
-- **Last Verified Checkpoint:** Milestone C Definition of Done verified live against Neon PostgreSQL `VidyaSathiNew` (pending-trainee `403` gates, zero `correctIndex` leak, raw frame `400` rejection, baseline submit `100%` + `AUTO_SUBMITTED` + `competencyUpdated: true` + Trainer integrity audit visibility + latest-attempt reset cleanup, cert API `valid: true` with `traineeCadre`, local MediaPipe model & WASM `200`, Hindi `/trainee` parity).
+- **Status:** Complete — All 3 Portals (Landing + Trainer + Trainee + Admin Nodal Command) Built & Verified
+- **Current Branch:** `trainee` (ready to commit/push or merge into `main`)
+- **Build & Schema:** `prisma db push` (unique `[traineeId, courseId]` certs verified 0 duplicates), `prisma generate`, `npm run db:seed`, `tsc --noEmit`, `npm run build` — **ALL PASS (0 errors across 37 routes)**
+- **Interactive Briefing Decks (4/4):** `doppler-radar-briefing.html`, `cyclone-warning-briefing.html`, `nwp-verification-briefing.html`, `agromet-aviation-briefing.html`
+- **Last Verified Checkpoint:** Admin RBAC (`401`/`403`), `/admin` single-mount shell (`header=1 footer=1`), self-lock (`403`), course-reassignment delete guard (`409`), AI mapping rankings, Recharts analytics payloads, Notice CMS unsafe link block (`400`), soft-revocation loop (`revoked=true -> valid=true`), owner-gated `/certificates/[code]`, and all 4 `/resources/*.html` decks (`200`).

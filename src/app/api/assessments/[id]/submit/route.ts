@@ -112,6 +112,9 @@ export async function POST(
       proctoringStatus = "FLAGGED";
     }
 
+    const autoSubmittedFlag =
+      parsed.data.autoSubmitted || violationLogs.length >= 3;
+
     const submission = await prisma.submission.create({
       data: {
         assessmentId: assessment.id,
@@ -120,6 +123,8 @@ export async function POST(
         scorePct,
         passed,
         proctoringStatus,
+        violationCount: violationLogs.length,
+        autoSubmitted: autoSubmittedFlag,
         violationLogsJson: violationLogs,
       },
     });
