@@ -34,6 +34,50 @@ interface NativeFaceDetectorLike {
   detect: (input: HTMLVideoElement) => Promise<DetectedFaceLike[]>;
 }
 
+const BENIGN_MEDIAPIPE_INFO_PATTERNS = [
+  /^INFO:\s*Created TensorFlow Lite XNNPACK delegate/i,
+  /^INFO:\s*Initialized TensorFlow Lite/i,
+  /^I\d{4}\s+.*gl_context/i,
+];
+
+function isBenignMediaPipeInfo(args: unknown[]): boolean {
+  const first = args[0];
+  if (typeof first !== "string") return false;
+  return BENIGN_MEDIAPIPE_INFO_PATTERNS.some((re) => re.test(first));
+}
+
+function runWithFilteredMediaPipeLogs<T>(fn: () => T): T {
+  const originalError = console.error;
+  console.error = (...args: unknown[]) => {
+    if (isBenignMediaPipeInfo(args)) {
+      console.debug(...args);
+      return;
+    }
+    originalError(...args);
+  };
+  try {
+    return fn();
+  } finally {
+    console.error = originalError;
+  }
+}
+
+async function runAsyncWithFilteredMediaPipeLogs<T>(fn: () => Promise<T>): Promise<T> {
+  const originalError = console.error;
+  console.error = (...args: unknown[]) => {
+    if (isBenignMediaPipeInfo(args)) {
+      console.debug(...args);
+      return;
+    }
+    originalError(...args);
+  };
+  try {
+    return await fn();
+  } finally {
+    console.error = originalError;
+  }
+}
+
 /**
  * Privacy-first client-side proctor.
  * Zero video frames or images are ever uploaded to the server.
@@ -189,13 +233,15 @@ export function WebcamProctor({
             const vision = await visionMod.FilesetResolver.forVisionTasks(
               "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm"
             );
-            mpDetector = await visionMod.FaceDetector.createFromOptions(vision, {
-              baseOptions: {
-                modelAssetPath:
-                  "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
-              },
-              runningMode: "VIDEO",
-            });
+            mpDetector = await runAsyncWithFilteredMediaPipeLogs(() =>
+              visionMod.FaceDetector.createFromOptions(vision, {
+                baseOptions: {
+                  modelAssetPath:
+                    "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+                },
+                runningMode: "VIDEO",
+              })
+            );
             if (!cancelled) setEngine("mediapipe");
           } catch {
             if (!cancelled) setEngine("fallback");
@@ -208,7 +254,10 @@ export function WebcamProctor({
           try {
             let detected: number | null = null;
             if (mpDetector?.detectForVideo) {
-              const res = mpDetector.detectForVideo(videoRef.current, performance.now());
+              const videoEl = videoRef.current;
+              const res = runWithFilteredMediaPipeLogs(() =>
+                mpDetector!.detectForVideo!(videoEl, performance.now())
+              );
               detected = res?.detections?.length ?? 0;
             } else if (nativeDetector) {
               const faces = await nativeDetector.detect(videoRef.current);

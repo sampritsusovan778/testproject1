@@ -3,6 +3,17 @@ import { PrismaClient } from "@prisma/client";
 const PLACEHOLDER_DB_PATTERN =
   /HOST-pooler\.REGION\.aws\.neon\.tech|ep-xxxx-pooler|USER:PASSWORD|REPLACE_PASSWORD/i;
 
+export type DatabaseTargetHint = "neon" | "local" | "placeholder" | "missing" | "other";
+
+export function getDatabaseTargetHint(): DatabaseTargetHint {
+  const url = process.env.DATABASE_URL?.trim() ?? "";
+  if (!url) return "missing";
+  if (PLACEHOLDER_DB_PATTERN.test(url)) return "placeholder";
+  if (/@(localhost|127\.0\.0\.1)(:|\/|$)/i.test(url)) return "local";
+  if (/neon\.tech/i.test(url)) return "neon";
+  return "other";
+}
+
 export function getDatabaseConfigIssue(): string | null {
   const url = process.env.DATABASE_URL?.trim() ?? "";
   if (!url) {
@@ -42,8 +53,21 @@ export function formatDbError(err: unknown): string {
       ? String((err as { code?: unknown }).code)
       : "";
   const message = err instanceof Error ? err.message : String(err);
+  const target = getDatabaseTargetHint();
 
   if (code === "P1001" || /P1001|Can't reach database server/i.test(message)) {
+    if (target === "local") {
+      return (
+        "Local PostgreSQL (localhost:5432) is not reachable (Prisma P1001). " +
+        "Start it with `docker compose up -d` (or your local Postgres service) and clear any stale shell DATABASE_URL."
+      );
+    }
+    if (target === "neon") {
+      return (
+        "Neon PostgreSQL is unreachable (Prisma P1001). " +
+        "Confirm your Neon branch is awake, check internet/firewall access, verify ?sslmode=require, and clear any stale shell DATABASE_URL."
+      );
+    }
     return (
       "Database unreachable (Prisma P1001). Verify DATABASE_URL in .env is a real running PostgreSQL host " +
       "(not a placeholder like HOST-pooler.REGION.aws.neon.tech) and clear any stale shell DATABASE_URL."
@@ -60,10 +84,31 @@ export function formatDbError(err: unknown): string {
   return "Database operation failed. Verify PostgreSQL connectivity and schema (`npm run db:push`).";
 }
 
+const DB_WARN_THROTTLE_MS = 60_000;
+
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
   prismaWarned?: boolean;
+  dbWarnTimestamps?: Record<string, number>;
 };
+
+/**
+ * Logs expected DB-offline notices as a throttled warning (not console.error)
+ * so Next.js 16 dev overlays do not treat expected P1001 outages as uncaught crashes.
+ * Set DEBUG_DB=1 to log every occurrence.
+ */
+export function logDbOfflineWarning(scope: string, message: string): void {
+  const forceDebug = process.env.DEBUG_DB === "1";
+  const now = Date.now();
+  const timestamps = (globalForPrisma.dbWarnTimestamps ??= {});
+  const last = timestamps[scope] ?? 0;
+
+  if (!forceDebug && now - last < DB_WARN_THROTTLE_MS) {
+    return;
+  }
+  timestamps[scope] = now;
+  console.warn(`[${scope}] ${message}`);
+}
 
 if (
   process.env.NODE_ENV === "development" &&
@@ -71,7 +116,7 @@ if (
 ) {
   const issue = getDatabaseConfigIssue();
   if (issue) {
-    console.warn(`[prisma] ${issue}`);
+    logDbOfflineWarning("prisma", issue);
   }
   globalForPrisma.prismaWarned = true;
 }
@@ -79,7 +124,7 @@ if (
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
-    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
+    log: process.env.NODE_ENV === "development" ? ["warn"] : ["error"],
   });
 
 if (process.env.NODE_ENV !== "production") {

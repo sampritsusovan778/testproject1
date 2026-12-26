@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { formatDbError, isDbConnectionError, prisma } from "@/lib/prisma";
+import {
+  formatDbError,
+  isDbConnectionError,
+  logDbOfflineWarning,
+  prisma,
+} from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +23,11 @@ export async function GET() {
   } catch (err) {
     const unreachable = isDbConnectionError(err);
     const message = formatDbError(err);
-    console.error(`[health] ${message}`);
+    if (unreachable) {
+      logDbOfflineWarning("health", message);
+    } else {
+      console.error(`[health] ${message}`);
+    }
     return NextResponse.json(
       {
         status: "degraded",

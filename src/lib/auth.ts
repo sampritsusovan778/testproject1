@@ -3,7 +3,12 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import type { ApprovalStatus, Role } from "@prisma/client";
-import { formatDbError, prisma } from "./prisma";
+import {
+  formatDbError,
+  isDbConnectionError,
+  logDbOfflineWarning,
+  prisma,
+} from "./prisma";
 
 export const SESSION_COOKIE_NAME = "vs_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -116,8 +121,11 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
     return user;
   } catch (err) {
-    console.error(`[auth] ${formatDbError(err)}`);
-    throw new Error(formatDbError(err));
+    if (isDbConnectionError(err)) {
+      logDbOfflineWarning("auth", formatDbError(err));
+      return null;
+    }
+    throw err;
   }
 }
 

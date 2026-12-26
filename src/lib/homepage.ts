@@ -1,5 +1,12 @@
 import type { NoticeCategory } from "@prisma/client";
-import { formatDbError, isDbConnectionError, prisma } from "./prisma";
+import {
+  formatDbError,
+  getDatabaseTargetHint,
+  isDbConnectionError,
+  logDbOfflineWarning,
+  prisma,
+  type DatabaseTargetHint,
+} from "./prisma";
 import { isSafeNoticeLink } from "./validation";
 
 export interface HomepageTelemetry {
@@ -50,6 +57,7 @@ export interface HomepagePayload {
   generatedAt: string;
   dbUnavailable?: boolean;
   dbError?: string;
+  dbTarget?: DatabaseTargetHint;
 }
 
 export async function getHomepageData(): Promise<HomepagePayload> {
@@ -147,7 +155,7 @@ export async function getHomepageData(): Promise<HomepagePayload> {
   } catch (err) {
     if (isDbConnectionError(err)) {
       const msg = formatDbError(err);
-      console.error(`[homepage] ${msg}`);
+      logDbOfflineWarning("homepage", msg);
       return {
         telemetry: {
           publishedCourses: 0,
@@ -160,6 +168,7 @@ export async function getHomepageData(): Promise<HomepagePayload> {
         generatedAt: new Date().toISOString(),
         dbUnavailable: true,
         dbError: msg,
+        dbTarget: getDatabaseTargetHint(),
       };
     }
     throw err;
