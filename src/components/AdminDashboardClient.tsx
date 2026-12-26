@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Award,
-  Building2,
+  BarChart3,
   CheckCircle2,
+  Compass,
   Megaphone,
   Pin,
+  Plus,
   ShieldAlert,
   Trash2,
   Users,
@@ -17,6 +19,10 @@ import {
 import type { ApprovalStatus, NoticeCategory, Role } from "@prisma/client";
 import type { HeatmapRow } from "@/lib/analytics";
 import type { CourseMappingEntry } from "@/lib/competency-mapping";
+import { WorkspaceShell } from "@/components/ui/WorkspaceShell";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ToastBanner, type ToastMessage } from "@/components/ui/ToastBanner";
+import { DrawerModal } from "@/components/ui/DrawerModal";
 import { formatDate } from "@/lib/format";
 import type { Locale } from "@/lib/i18n";
 
@@ -83,14 +89,12 @@ interface AdminDashboardClientProps {
   initialCertificates: AdminCertRow[];
 }
 
-type TabKey = "analytics" | "approvals" | "mapping" | "notices" | "certificates";
-
 function heatCellClass(avg: number | null, target: number): string {
-  if (avg === null) return "bg-slate-100 text-slate-400";
-  if (avg >= target + 10) return "bg-emerald-600 text-white";
-  if (avg >= target) return "bg-emerald-100 text-emerald-900";
-  if (avg >= target - 15) return "bg-amber-100 text-amber-900";
-  return "bg-red-100 text-red-900";
+  if (avg === null) return "bg-elevated text-ink-secondary border border-dashed border-edge-strong";
+  if (avg >= target + 10) return "bg-accent text-accent-fg";
+  if (avg >= target) return "bg-status-ok-bg text-status-ok-fg";
+  if (avg >= target - 15) return "bg-gold-soft text-status-warn-fg";
+  return "bg-status-err-bg text-status-err-fg";
 }
 
 export function AdminDashboardClient({
@@ -103,12 +107,19 @@ export function AdminDashboardClient({
   initialCertificates,
 }: AdminDashboardClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TabKey>("analytics");
+  const [activeTab, setActiveTab] = useState("analytics");
+  const [approvalFilter, setApprovalFilter] = useState<"ALL" | ApprovalStatus>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeHeatTip, setActiveHeatTip] = useState<string | null>(null);
   const [users, setUsers] = useState(initialUsers);
   const [mapping, setMapping] = useState(initialMapping);
   const [notices, setNotices] = useState(initialNotices);
   const [certs, setCerts] = useState(initialCertificates);
-  const [toast, setToast] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  // Drawers
+  const [mappingDrawerCourse, setMappingDrawerCourse] = useState<CourseMappingEntry | null>(null);
+  const [noticeDrawerOpen, setNoticeDrawerOpen] = useState(false);
 
   // Notice form
   const [nTitleEn, setNTitleEn] = useState("");
@@ -117,9 +128,6 @@ export function AdminDashboardClient({
   const [nCategory, setNCategory] = useState<NoticeCategory>("ANNOUNCEMENT");
   const [nLink, setNLink] = useState("");
   const [nPinned, setNPinned] = useState(false);
-
-  // Trainer assignment selection state
-  const [selectedTrainer, setSelectedTrainer] = useState<Record<string, string>>({});
 
   async function updateApproval(userId: string, approvalStatus: ApprovalStatus) {
     const res = await fetch("/api/admin/approvals", {
@@ -140,7 +148,6 @@ export function AdminDashboardClient({
   }
 
   async function reassignTrainer(courseId: string, trainerId: string) {
-    if (!trainerId) return;
     const res = await fetch("/api/admin/competency-mapping", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -151,7 +158,13 @@ export function AdminDashboardClient({
       setToast({ kind: "err", text: json.error ?? "Could not reassign trainer." });
       return;
     }
-    if (json.mapping?.courses) setMapping(json.mapping.courses);
+    if (json.mapping?.courses) {
+      setMapping(json.mapping.courses);
+      const updatedEntry = (json.mapping.courses as CourseMappingEntry[]).find(
+        (c) => c.courseId === courseId
+      );
+      if (updatedEntry) setMappingDrawerCourse(updatedEntry);
+    }
     setToast({ kind: "ok", text: `Course reassigned to ${json.course.trainer.name}.` });
     router.refresh();
   }
@@ -184,6 +197,7 @@ export function AdminDashboardClient({
     setNBodyEn("");
     setNLink("");
     setNPinned(false);
+    setNoticeDrawerOpen(false);
     setToast({ kind: "ok", text: "Notice published to homepage bulletin." });
     router.refresh();
   }
@@ -235,174 +249,216 @@ export function AdminDashboardClient({
   }
 
   const pendingCount = users.filter((u) => u.approvalStatus === "PENDING").length;
+  const q = searchQuery.trim().toLowerCase();
+  const filteredUsers = users.filter((u) => {
+    if (approvalFilter !== "ALL" && u.approvalStatus !== approvalFilter) return false;
+    return (
+      !q ||
+      u.name.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      u.division.toLowerCase().includes(q)
+    );
+  });
+  const filteredCerts = certs.filter(
+    (c) =>
+      !q ||
+      c.code.toLowerCase().includes(q) ||
+      c.traineeName.toLowerCase().includes(q) ||
+      c.courseTitleEn.toLowerCase().includes(q)
+  );
+
+  const navItems = [
+    {
+      key: "analytics",
+      label: "Analytics & Heatmap",
+      icon: <BarChart3 className="w-4 h-4" />,
+    },
+    {
+      key: "approvals",
+      label: "Approval Queue",
+      icon: <Users className="w-4 h-4" />,
+      badge: pendingCount || undefined,
+    },
+    {
+      key: "mapping",
+      label: "Competency Mapping",
+      icon: <Compass className="w-4 h-4" />,
+      badge: mapping.length,
+    },
+    {
+      key: "notices",
+      label: "Notices CMS",
+      icon: <Megaphone className="w-4 h-4" />,
+      badge: notices.length,
+    },
+    {
+      key: "certificates",
+      label: "Certificate Audit",
+      icon: <Award className="w-4 h-4" />,
+      badge: certs.length,
+    },
+  ];
+
+  const headerActions =
+    activeTab === "notices" ? (
+      <button
+        type="button"
+        onClick={() => setNoticeDrawerOpen(true)}
+        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-accent text-accent-fg text-xs font-semibold cursor-pointer"
+      >
+        <Plus className="w-3.5 h-3.5" />
+        New Notice
+      </button>
+    ) : (
+      <Link
+        href="/trainer"
+        className="px-3 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold"
+      >
+        Faculty Studio
+      </Link>
+    );
 
   return (
-    <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <section className="bg-[#0b2545] text-white rounded-lg p-6 border-b-4 border-[#ff9933] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-200">
-            <Building2 className="w-4 h-4" />
-            <span>MoES / IMD Admin Nodal Command</span>
-          </div>
-          <h1 className="text-2xl font-extrabold mt-1">{adminName}</h1>
-          <p className="text-xs text-slate-300">
-            Governance, approvals, competency mapping, live heatmaps, and credential registry.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/trainer"
-            className="px-3.5 py-2 rounded-md bg-[#0e7490] hover:bg-[#0891b2] text-white text-xs font-semibold"
-          >
-            Open Faculty Studio
-          </Link>
-          <Link
-            href="/"
-            className="px-3.5 py-2 rounded-md bg-white/10 hover:bg-white/20 text-white text-xs font-semibold"
-          >
-            Public Portal
-          </Link>
-        </div>
-      </section>
-
-      {toast && (
-        <div
-          className={`px-4 py-3 rounded-md border text-xs font-medium flex items-center justify-between ${
-            toast.kind === "ok"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-              : "bg-red-50 border-red-200 text-red-800"
-          }`}
-        >
-          <span>{toast.text}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            className="underline font-semibold ml-4 cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-2 border-b border-[#dbe3ec] pb-3">
-        {(
-          [
-            ["analytics", "Analytics & Heatmap"],
-            ["approvals", `Approvals (${pendingCount} pending)`],
-            ["mapping", `Competency Mapping (${mapping.length})`],
-            ["notices", `Notices CMS (${notices.length})`],
-            ["certificates", `Certificates (${certs.length})`],
-          ] as Array<[TabKey, string]>
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setActiveTab(key)}
-            className={`px-3.5 py-2 rounded-md text-xs font-semibold cursor-pointer ${
-              activeTab === key
-                ? "bg-[#0b2545] text-white"
-                : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <WorkspaceShell
+      locale={locale}
+      roleLabel="Admin Nodal"
+      roleAccentClass="bg-[#ff9933]/20 text-status-warn-fg border border-status-warn-border"
+      portalTitle="Nodal Command"
+      userName={adminName}
+      userSubtitle="MoES / IMD Governance"
+      navItems={navItems}
+      activeKey={activeTab}
+      onSelectKey={setActiveTab}
+      searchValue={searchQuery}
+      onSearchChange={setSearchQuery}
+      searchPlaceholder="Filter users or certs…"
+      headerActions={headerActions}
+    >
+      <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
 
       {/* ANALYTICS & HEATMAP */}
       {activeTab === "analytics" && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white border border-[#dbe3ec] border-t-4 border-t-[#0b2545] rounded-lg p-4">
-              <p className="text-[11px] font-bold uppercase text-slate-500">Users</p>
-              <p className="text-2xl font-extrabold text-[#0b2545] mt-1">{analytics.users.total}</p>
-              <p className="text-[11px] text-amber-700 font-semibold mt-0.5">
-                {analytics.users.pending} pending approval
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="card-surface rounded-md p-4 border-t-4 border-t-edge-strong">
+              <p className="text-[11px] font-bold uppercase text-ink-muted">Total Users</p>
+              <p className="text-2xl font-extrabold text-ink tabular-nums mt-1">
+                {analytics.users.total}
+              </p>
+              <p className="text-[11px] text-gold font-semibold mt-0.5 tabular-nums">
+                {analytics.users.pending} pending review
               </p>
             </div>
-            <div className="bg-white border border-[#dbe3ec] border-t-4 border-t-[#0e7490] rounded-lg p-4">
-              <p className="text-[11px] font-bold uppercase text-slate-500">Courses</p>
-              <p className="text-2xl font-extrabold text-[#0b2545] mt-1">
+            <div className="card-surface rounded-md p-4 border-t-4 border-t-accent">
+              <p className="text-[11px] font-bold uppercase text-ink-muted">Courses</p>
+              <p className="text-2xl font-extrabold text-ink tabular-nums mt-1">
                 {analytics.courses.published}
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[11px] text-ink-muted mt-0.5 tabular-nums">
                 {analytics.courses.draft} draft · {analytics.libraryResources} library
               </p>
             </div>
-            <div className="bg-white border border-[#dbe3ec] border-t-4 border-t-[#138808] rounded-lg p-4">
-              <p className="text-[11px] font-bold uppercase text-slate-500">Avg Progress</p>
-              <p className="text-2xl font-extrabold text-[#0b2545] mt-1">
+            <div className="card-surface rounded-md p-4 border-t-4 border-t-accent">
+              <p className="text-[11px] font-bold uppercase text-ink-muted">Avg Progress</p>
+              <p className="text-2xl font-extrabold text-ink tabular-nums mt-1">
                 {analytics.enrollments.avgProgressPct}%
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[11px] text-ink-muted mt-0.5 tabular-nums">
                 {analytics.enrollments.completed}/{analytics.enrollments.total} completed
               </p>
             </div>
-            <div className="bg-white border border-[#dbe3ec] border-t-4 border-t-[#ff9933] rounded-lg p-4">
-              <p className="text-[11px] font-bold uppercase text-slate-500">Integrity</p>
-              <p className="text-2xl font-extrabold text-[#0b2545] mt-1">
+            <div className="card-surface rounded-md p-4 border-t-4 border-t-gold">
+              <p className="text-[11px] font-bold uppercase text-ink-muted">Integrity Clean</p>
+              <p className="text-2xl font-extrabold text-ink tabular-nums mt-1">
                 {analytics.integrity.clean}/{analytics.integrity.total}
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[11px] text-ink-muted mt-0.5 tabular-nums">
                 {analytics.integrity.flagged} flagged · {analytics.integrity.autoSubmitted} auto
               </p>
             </div>
           </div>
 
-          <div className="bg-white border border-[#dbe3ec] rounded-lg overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div className="card-surface rounded-md overflow-hidden">
+            <div className="px-5 py-4 border-b border-edge flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-bold text-[#0b2545]">
+                <h2 className="text-base font-bold text-ink">
                   Division × Competency Readiness Heatmap
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-muted tabular-nums">
                   Baseline completed: {analytics.baseline.completed}/
-                  {analytics.baseline.totalTrainees} trainees
+                  {analytics.baseline.totalTrainees} trainees · Hover or focus any cell for details.
                 </p>
               </div>
-              <div className="flex items-center gap-2 text-[10px] font-bold uppercase">
-                <span className="px-2 py-0.5 rounded bg-emerald-600 text-white">Strong</span>
-                <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900">On Target</span>
-                <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900">Gap</span>
-                <span className="px-2 py-0.5 rounded bg-red-100 text-red-900">Critical</span>
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase">
+                <span className="px-2 py-0.5 rounded bg-accent text-accent-fg">Strong</span>
+                <span className="px-2 py-0.5 rounded bg-status-ok-bg text-status-ok-fg">On Target</span>
+                <span className="px-2 py-0.5 rounded bg-gold-soft text-status-warn-fg">Gap</span>
+                <span className="px-2 py-0.5 rounded bg-status-err-bg text-status-err-fg">Critical</span>
               </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="bg-slate-50 text-[#0b2545] border-b border-slate-200">
+                <thead className="bg-elevated text-ink border-b border-edge">
                   <tr>
-                    <th className="text-left px-4 py-3 font-bold">IMD Division</th>
+                    <th className="sticky left-0 z-10 bg-elevated text-left px-4 py-3 font-bold">
+                      IMD Division
+                    </th>
                     <th className="text-center px-3 py-3 font-bold">Trainees</th>
                     {analytics.competencies.map((c) => (
-                      <th key={c.code} className="text-center px-3 py-3 font-bold">
+                      <th key={c.code} className="text-center px-3 py-3 font-bold" title={c.nameEn}>
                         <div>{c.code.replace("IMD-COMP-", "")}</div>
-                        <div className="text-[10px] font-normal text-slate-500">
+                        <div className="text-[11px] font-normal text-ink-muted tabular-nums">
                           T: {c.targetScore}%
                         </div>
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-edge">
                   {analytics.heatmap.map((row) => (
                     <tr key={row.division}>
-                      <td className="px-4 py-3 font-semibold text-[#0b2545]">{row.division}</td>
-                      <td className="px-3 py-3 text-center text-slate-600">{row.traineeCount}</td>
+                      <td className="sticky left-0 z-10 bg-surface px-4 py-3 font-semibold text-ink border-r border-edge">
+                        {row.division}
+                      </td>
+                      <td className="px-3 py-3 text-center text-ink-secondary tabular-nums">
+                        {row.traineeCount}
+                      </td>
                       {analytics.competencies.map((c) => {
                         const cell = row.cells[c.code];
+                        const avg = cell?.avgScore ?? null;
+                        const cellKey = `${row.division}::${c.code}`;
+                        const tooltipText =
+                          avg === null
+                            ? `${row.division} · ${c.nameEn}: Unassessed (target ${c.targetScore}%)`
+                            : `${row.division} · ${c.nameEn}: ${avg}% avg vs ${c.targetScore}% target (n=${cell?.sampleSize ?? 0})`;
                         return (
-                          <td key={c.code} className="px-2 py-2 text-center">
-                            <div
-                              className={`rounded px-2 py-1.5 font-bold tabular-nums ${heatCellClass(
-                                cell?.avgScore ?? null,
+                          <td key={c.code} className="px-2 py-2 text-center relative">
+                            <button
+                              type="button"
+                              onMouseEnter={() => setActiveHeatTip(cellKey)}
+                              onMouseLeave={() => setActiveHeatTip(null)}
+                              onFocus={() => setActiveHeatTip(cellKey)}
+                              onBlur={() => setActiveHeatTip(null)}
+                              onClick={() =>
+                                setActiveHeatTip((prev) => (prev === cellKey ? null : cellKey))
+                              }
+                              aria-label={tooltipText}
+                              className={`w-full rounded-md px-2 py-2 font-bold tabular-nums cursor-pointer transition-opacity ${heatCellClass(
+                                avg,
                                 c.targetScore
                               )}`}
                             >
-                              {cell?.avgScore !== null && cell?.avgScore !== undefined
-                                ? `${cell.avgScore}%`
-                                : "—"}
-                            </div>
+                              {avg !== null ? `${avg}%` : "N/A"}
+                            </button>
+                            {activeHeatTip === cellKey && (
+                              <div
+                                role="tooltip"
+                                className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 z-30 w-52 rounded-md bg-inverse text-ink-inverse border border-edge-strong text-[11px] p-2.5 shadow-lg text-left pointer-events-none"
+                              >
+                                <p className="font-bold text-[#c9a44c]">{c.nameEn}</p>
+                                <p className="mt-0.5 leading-snug">{tooltipText}</p>
+                              </div>
+                            )}
                           </td>
                         );
                       })}
@@ -417,14 +473,29 @@ export function AdminDashboardClient({
 
       {/* APPROVALS */}
       {activeTab === "approvals" && (
-        <div className="bg-white border border-[#dbe3ec] rounded-lg overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center gap-2">
-            <Users className="w-4 h-4 text-[#0e7490]" />
-            <h2 className="text-base font-bold text-[#0b2545]">Account Approval Queue</h2>
+        <div className="card-surface rounded-md overflow-hidden">
+          <div className="px-5 py-4 border-b border-edge flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-ink">Account Approval Queue</h2>
+            <div className="flex flex-wrap gap-1.5">
+              {(["ALL", "PENDING", "APPROVED", "REJECTED"] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setApprovalFilter(st)}
+                  className={`px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer ${
+                    approvalFilter === st
+                      ? "bg-accent text-accent-fg border-edge-strong"
+                      : "bg-surface text-ink-secondary border-edge-strong hover:bg-elevated"
+                  }`}
+                >
+                  {st === "ALL" ? "All" : st}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-[#0b2545]">
+              <thead className="bg-elevated border-b border-edge text-ink">
                 <tr>
                   <th className="text-left px-4 py-3 font-bold">User</th>
                   <th className="text-left px-4 py-3 font-bold">Role</th>
@@ -433,34 +504,24 @@ export function AdminDashboardClient({
                   <th className="text-right px-4 py-3 font-bold">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {users.map((u) => (
-                  <tr key={u.id}>
+              <tbody className="divide-y divide-edge">
+                {filteredUsers.map((u) => (
+                  <tr key={u.id} className="hover:bg-elevated/60">
                     <td className="px-4 py-3">
-                      <p className="font-bold text-[#0b2545]">{u.name}</p>
-                      <p className="text-[11px] font-mono text-slate-500">{u.email}</p>
+                      <p className="font-bold text-ink">{u.name}</p>
+                      <p className="text-[11px] font-mono text-ink-muted">{u.email}</p>
                     </td>
                     <td className="px-4 py-3 font-semibold">{u.role}</td>
-                    <td className="px-4 py-3 text-slate-600">{u.division}</td>
+                    <td className="px-4 py-3 text-ink-secondary">{u.division}</td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
-                          u.approvalStatus === "APPROVED"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : u.approvalStatus === "PENDING"
-                              ? "bg-amber-100 text-amber-800"
-                              : "bg-red-100 text-red-800"
-                        }`}
-                      >
-                        {u.approvalStatus}
-                      </span>
+                      <StatusBadge status={u.approvalStatus} />
                     </td>
-                    <td className="px-4 py-3 text-right space-x-2">
+                    <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
                       {u.approvalStatus !== "APPROVED" && (
                         <button
                           type="button"
                           onClick={() => updateApproval(u.id, "APPROVED")}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-700 text-white font-semibold cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-accent hover:bg-accent-hover text-accent-fg font-semibold cursor-pointer"
                         >
                           <CheckCircle2 className="w-3 h-3" />
                           Approve
@@ -470,7 +531,7 @@ export function AdminDashboardClient({
                         <button
                           type="button"
                           onClick={() => updateApproval(u.id, "REJECTED")}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-red-200 text-red-700 font-semibold hover:bg-red-50 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-status-err-border text-status-err-fg font-semibold hover:bg-status-err-bg cursor-pointer"
                         >
                           <XCircle className="w-3 h-3" />
                           Reject
@@ -485,217 +546,128 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* COMPETENCY MAPPING */}
+      {/* COMPETENCY MAPPING TABLE + DRAWER */}
       {activeTab === "mapping" && (
-        <div className="space-y-4">
-          {mapping.map((entry) => {
-            const chosenId = selectedTrainer[entry.courseId] ?? entry.currentTrainer.id;
-            return (
-              <div
-                key={entry.courseId}
-                className="bg-white border border-[#dbe3ec] rounded-lg p-5 space-y-4"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#0b2545] text-white">
-                        {entry.competency.code}
-                      </span>
-                      <span className="text-xs font-semibold text-[#0e7490]">
-                        {entry.competency.domain}
-                      </span>
-                    </div>
-                    <h3 className="text-sm font-bold text-[#0b2545]">{entry.titleEn}</h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      Current Trainer: <strong>{entry.currentTrainer.name}</strong> (
-                      {entry.currentTrainer.division}) · {entry.enrollmentCount} enrolled
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={chosenId}
-                      onChange={(e) =>
-                        setSelectedTrainer((prev) => ({
-                          ...prev,
-                          [entry.courseId]: e.target.value,
-                        }))
-                      }
-                      className="px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white"
-                    >
-                      {entry.rankedTrainers.map((t) => (
-                        <option key={t.trainerId} value={t.trainerId}>
-                          {t.name} (Score {t.scoreBreakdown.totalScore})
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => reassignTrainer(entry.courseId, chosenId)}
-                      className="px-3 py-1.5 rounded bg-[#0e7490] text-white text-xs font-semibold cursor-pointer"
-                    >
-                      Assign
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {entry.rankedTrainers.map((rt, idx) => (
-                    <div
-                      key={rt.trainerId}
-                      className={`rounded-md border p-3 text-xs space-y-1 ${
-                        rt.trainerId === entry.currentTrainer.id
-                          ? "bg-cyan-50 border-[#0e7490]"
-                          : "bg-slate-50 border-slate-200"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-[#0b2545]">
-                          #{idx + 1} {rt.name}
+        <div className="card-surface rounded-md overflow-hidden">
+          <div className="px-5 py-4 border-b border-edge">
+            <h2 className="text-base font-bold text-ink">Competency Mapping &amp; Faculty Ranking</h2>
+            <p className="text-xs text-ink-muted mt-0.5">
+              Ranked by expertise tag match (45), experience (20), rating (20), and course load fairness (15).
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="bg-elevated border-b border-edge text-ink">
+                <tr>
+                  <th className="text-left px-4 py-3 font-bold">Course &amp; Competency</th>
+                  <th className="text-left px-4 py-3 font-bold">Assigned Faculty</th>
+                  <th className="text-left px-4 py-3 font-bold">Top Ranked Match</th>
+                  <th className="text-center px-3 py-3 font-bold">Enrolled</th>
+                  <th className="text-right px-4 py-3 font-bold">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-edge">
+                {mapping.map((entry) => {
+                  const top = entry.rankedTrainers[0];
+                  return (
+                    <tr key={entry.courseId} className="hover:bg-elevated/60">
+                      <td className="px-4 py-3">
+                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-accent text-accent-fg mr-1.5">
+                          {entry.competency.code}
                         </span>
-                        <span className="font-extrabold text-[#0e7490]">
-                          {rt.scoreBreakdown.totalScore} pts
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-600">
-                        Tags: {rt.scoreBreakdown.tagMatchScore} · Exp: {rt.scoreBreakdown.experienceScore} ·
-                        Rating: {rt.scoreBreakdown.ratingScore} · Load: {rt.scoreBreakdown.workloadScore}
-                      </p>
-                      <p className="text-[10px] text-slate-500">
-                        {rt.experienceYears}y exp · {rt.avgRating.toFixed(1)}★ · {rt.activeCourseCount} active course(s)
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
+                        <span className="font-bold text-ink">{entry.titleEn}</span>
+                        <p className="text-[11px] text-ink-muted mt-0.5">{entry.competency.domain}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-ink">{entry.currentTrainer.name}</p>
+                        <p className="text-[11px] text-ink-muted">{entry.currentTrainer.division}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        {top ? (
+                          <div>
+                            <span className="font-bold text-accent tabular-nums">
+                              {top.scoreBreakdown.totalScore} pts
+                            </span>{" "}
+                            <span className="text-ink-secondary">· {top.name}</span>
+                          </div>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-center tabular-nums">{entry.enrollmentCount}</td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setMappingDrawerCourse(entry)}
+                          className="px-3 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-accent-fg font-semibold cursor-pointer"
+                        >
+                          Rank &amp; Assign
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {/* NOTICES CMS */}
       {activeTab === "notices" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form
-            onSubmit={createNotice}
-            className="lg:col-span-5 bg-white border border-[#dbe3ec] rounded-lg p-5 space-y-3 h-fit"
-          >
-            <h2 className="text-sm font-bold text-[#0b2545] flex items-center gap-1.5">
-              <Megaphone className="w-4 h-4 text-[#0e7490]" />
-              Publish Homepage Notice
-            </h2>
-            <input
-              required
-              value={nTitleEn}
-              onChange={(e) => setNTitleEn(e.target.value)}
-              placeholder="Title (English)"
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
-            />
-            <input
-              value={nTitleHi}
-              onChange={(e) => setNTitleHi(e.target.value)}
-              placeholder="Title (Hindi, optional)"
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
-            />
-            <textarea
-              required
-              rows={3}
-              value={nBodyEn}
-              onChange={(e) => setNBodyEn(e.target.value)}
-              placeholder="Notice message body..."
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
-            />
-            <select
-              value={nCategory}
-              onChange={(e) => setNCategory(e.target.value as NoticeCategory)}
-              className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-md bg-white"
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {notices.map((n) => (
+            <div
+              key={n.id}
+              className={`card-surface rounded-md p-4 space-y-2 ${
+                n.isPinned ? "border-accent border-l-4 border-l-gold" : ""
+              }`}
             >
-              <option value="ANNOUNCEMENT">ANNOUNCEMENT</option>
-              <option value="NOTIFICATION">NOTIFICATION</option>
-              <option value="ACHIEVEMENT">ACHIEVEMENT</option>
-              <option value="NEW_CONTENT">NEW_CONTENT</option>
-            </select>
-            <input
-              value={nLink}
-              onChange={(e) => setNLink(e.target.value)}
-              placeholder="Optional link (/verify/... or https://...)"
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md font-mono"
-            />
-            <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={nPinned}
-                onChange={(e) => setNPinned(e.target.checked)}
-              />
-              Pin to top of homepage bulletin
-            </label>
-            <button
-              type="submit"
-              className="w-full px-4 py-2 rounded-md bg-[#0b2545] text-white text-xs font-semibold cursor-pointer"
-            >
-              Publish Notice
-            </button>
-          </form>
-
-          <div className="lg:col-span-7 space-y-3">
-            {notices.map((n) => (
-              <div
-                key={n.id}
-                className="bg-white border border-[#dbe3ec] rounded-lg p-4 space-y-2"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-[#0b2545]">
-                        {n.category}
-                      </span>
-                      {n.isPinned && (
-                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#0b2545] text-white">
-                          PINNED
-                        </span>
-                      )}
-                      <span className="text-[10px] text-slate-400">
-                        {formatDate(n.createdAt, locale)}
-                      </span>
-                    </div>
-                    <h3 className="text-sm font-bold text-[#0b2545]">{n.titleEn}</h3>
-                    <p className="text-xs text-slate-600 mt-1">{n.bodyEn}</p>
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusBadge status="INFO" label={n.category} dot={false} />
+                    {n.isPinned && <StatusBadge status="APPROVED" label="PINNED" />}
+                    <span className="text-[10px] text-ink-muted tabular-nums">
+                      {formatDate(n.createdAt, locale)}
+                    </span>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => toggleNoticePin(n)}
-                      title="Toggle pin"
-                      className="p-1.5 rounded border border-slate-200 hover:bg-slate-100 cursor-pointer"
-                    >
-                      <Pin className="w-3.5 h-3.5 text-[#0e7490]" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteNotice(n.id)}
-                      title="Delete notice"
-                      className="p-1.5 rounded border border-red-200 hover:bg-red-50 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5 text-red-700" />
-                    </button>
-                  </div>
+                  <h3 className="text-sm font-bold text-ink">{n.titleEn}</h3>
+                  <p className="text-xs text-ink-secondary leading-relaxed">{n.bodyEn}</p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => toggleNoticePin(n)}
+                    title="Toggle pin"
+                    className="p-1.5 rounded-md border border-edge hover:bg-elevated cursor-pointer"
+                  >
+                    <Pin className="w-3.5 h-3.5 text-accent" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteNotice(n.id)}
+                    title="Delete notice"
+                    className="p-1.5 rounded-md border border-status-err-border hover:bg-status-err-bg cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-status-err-fg" />
+                  </button>
                 </div>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
       )}
 
       {/* CERTIFICATES */}
       {activeTab === "certificates" && (
-        <div className="bg-white border border-[#dbe3ec] rounded-lg overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center gap-2">
-            <Award className="w-4 h-4 text-[#0e7490]" />
-            <h2 className="text-base font-bold text-[#0b2545]">Issued Credential Registry</h2>
+        <div className="card-surface rounded-md overflow-hidden">
+          <div className="px-5 py-4 border-b border-edge">
+            <h2 className="text-base font-bold text-ink">Issued Credential Registry</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-[#0b2545]">
+              <thead className="bg-elevated border-b border-edge text-ink">
                 <tr>
                   <th className="text-left px-4 py-3 font-bold">Code</th>
                   <th className="text-left px-4 py-3 font-bold">Recipient</th>
@@ -705,45 +677,39 @@ export function AdminDashboardClient({
                   <th className="text-right px-4 py-3 font-bold">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {certs.map((cert) => (
-                  <tr key={cert.id}>
-                    <td className="px-4 py-3 font-mono font-bold text-[#0b2545]">
-                      <Link href={`/verify/${cert.code}`} className="hover:underline text-[#0e7490]">
+              <tbody className="divide-y divide-edge">
+                {filteredCerts.map((cert) => (
+                  <tr key={cert.id} className="hover:bg-elevated/60">
+                    <td className="px-4 py-3 font-mono font-bold">
+                      <Link href={`/verify/${cert.code}`} className="hover:underline text-accent">
                         {cert.code}
                       </Link>
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-[#0b2545]">{cert.traineeName}</p>
-                      <p className="text-[11px] text-slate-500">{cert.division}</p>
+                      <p className="font-semibold text-ink">{cert.traineeName}</p>
+                      <p className="text-[11px] text-ink-muted">{cert.division}</p>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{cert.courseTitleEn}</td>
-                    <td className="px-3 py-3 text-center font-bold">{cert.scorePct.toFixed(1)}%</td>
+                    <td className="px-4 py-3 text-ink-secondary">{cert.courseTitleEn}</td>
+                    <td className="px-3 py-3 text-center font-bold tabular-nums">
+                      {cert.scorePct.toFixed(1)}%
+                    </td>
                     <td className="px-3 py-3 text-center">
-                      <span
-                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
-                          cert.revokedAt
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-emerald-100 text-emerald-800"
-                        }`}
-                      >
-                        {cert.revokedAt ? "REVOKED" : "VALID"}
-                      </span>
+                      <StatusBadge status={cert.revokedAt ? "REVOKED" : "VALID"} />
                     </td>
-                    <td className="px-4 py-3 text-right space-x-2">
+                    <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
                       <Link
                         href={`/certificates/${cert.code}`}
-                        className="text-[#0e7490] font-semibold hover:underline"
+                        className="text-accent font-semibold hover:underline"
                       >
                         PDF
                       </Link>
                       <button
                         type="button"
                         onClick={() => toggleCertRevoke(cert)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
                           cert.revokedAt
-                            ? "bg-emerald-700 text-white"
-                            : "border border-amber-300 text-amber-900 hover:bg-amber-50"
+                            ? "bg-accent text-accent-fg"
+                            : "border border-status-warn-border text-status-warn-fg hover:bg-status-warn-bg"
                         }`}
                       >
                         <ShieldAlert className="w-3 h-3" />
@@ -757,6 +723,147 @@ export function AdminDashboardClient({
           </div>
         </div>
       )}
-    </main>
+
+      {/* REASSIGNMENT DRAWER */}
+      <DrawerModal
+        open={mappingDrawerCourse !== null}
+        onClose={() => setMappingDrawerCourse(null)}
+        title={mappingDrawerCourse ? `Faculty Ranking — ${mappingDrawerCourse.titleEn}` : ""}
+        subtitle={
+          mappingDrawerCourse
+            ? `${mappingDrawerCourse.competency.code} · Currently assigned to ${mappingDrawerCourse.currentTrainer.name}`
+            : ""
+        }
+        size="lg"
+      >
+        {mappingDrawerCourse && (
+          <div className="space-y-3">
+            {mappingDrawerCourse.rankedTrainers.map((rt, idx) => {
+              const isCurrent = rt.trainerId === mappingDrawerCourse.currentTrainer.id;
+              return (
+                <div
+                  key={rt.trainerId}
+                  className={`rounded-md border p-4 space-y-2 ${
+                    isCurrent
+                      ? "bg-accent-soft border-accent"
+                      : "bg-elevated border-edge"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-extrabold text-ink">
+                        #{idx + 1} {rt.name}
+                      </span>
+                      {isCurrent && (
+                        <span className="ml-2">
+                          <StatusBadge status="APPROVED" label="Assigned" />
+                        </span>
+                      )}
+                      <p className="text-[11px] text-ink-muted mt-0.5">{rt.division}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-base font-extrabold text-accent tabular-nums">
+                        {rt.scoreBreakdown.totalScore} pts
+                      </span>
+                      {!isCurrent && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reassignTrainer(mappingDrawerCourse.courseId, rt.trainerId)
+                          }
+                          className="px-3 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold cursor-pointer"
+                        >
+                          Assign
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2 text-center text-[10px] tabular-nums">
+                    <div className="bg-surface border border-edge rounded p-1.5">
+                      <p className="font-bold text-ink">{rt.scoreBreakdown.tagMatchScore}/45</p>
+                      <p className="text-ink-muted">Tags</p>
+                    </div>
+                    <div className="bg-surface border border-edge rounded p-1.5">
+                      <p className="font-bold text-ink">{rt.scoreBreakdown.experienceScore}/20</p>
+                      <p className="text-ink-muted">Exp ({rt.experienceYears}y)</p>
+                    </div>
+                    <div className="bg-surface border border-edge rounded p-1.5">
+                      <p className="font-bold text-ink">{rt.scoreBreakdown.ratingScore}/20</p>
+                      <p className="text-ink-muted">Rating ({rt.avgRating.toFixed(1)}★)</p>
+                    </div>
+                    <div className="bg-surface border border-edge rounded p-1.5">
+                      <p className="font-bold text-ink">{rt.scoreBreakdown.workloadScore}/15</p>
+                      <p className="text-ink-muted">Load ({rt.activeCourseCount})</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </DrawerModal>
+
+      {/* NOTICE DRAWER */}
+      <DrawerModal
+        open={noticeDrawerOpen}
+        onClose={() => setNoticeDrawerOpen(false)}
+        title="Publish Homepage Notice"
+        subtitle="Appears live on the public VidyaSathi Notice Bulletin."
+      >
+        <form onSubmit={createNotice} className="space-y-3.5">
+          <input
+            required
+            value={nTitleEn}
+            onChange={(e) => setNTitleEn(e.target.value)}
+            placeholder="Title (English)"
+            className="w-full px-3 py-2 text-xs border border-edge-strong rounded-md"
+          />
+          <input
+            value={nTitleHi}
+            onChange={(e) => setNTitleHi(e.target.value)}
+            placeholder="Title (Hindi, optional)"
+            className="w-full px-3 py-2 text-xs border border-edge-strong rounded-md"
+          />
+          <textarea
+            required
+            rows={4}
+            value={nBodyEn}
+            onChange={(e) => setNBodyEn(e.target.value)}
+            placeholder="Notice message body..."
+            className="w-full px-3 py-2 text-xs border border-edge-strong rounded-md"
+          />
+          <select
+            value={nCategory}
+            onChange={(e) => setNCategory(e.target.value as NoticeCategory)}
+            className="w-full px-2.5 py-2 text-xs border border-edge-strong rounded-md bg-surface"
+          >
+            <option value="ANNOUNCEMENT">ANNOUNCEMENT</option>
+            <option value="NOTIFICATION">NOTIFICATION</option>
+            <option value="ACHIEVEMENT">ACHIEVEMENT</option>
+            <option value="NEW_CONTENT">NEW_CONTENT</option>
+          </select>
+          <input
+            value={nLink}
+            onChange={(e) => setNLink(e.target.value)}
+            placeholder="Optional link (/verify/... or https://...)"
+            className="w-full px-3 py-2 text-xs border border-edge-strong rounded-md font-mono"
+          />
+          <label className="inline-flex items-center gap-2 text-xs text-ink-secondary cursor-pointer">
+            <input
+              type="checkbox"
+              checked={nPinned}
+              onChange={(e) => setNPinned(e.target.checked)}
+            />
+            Pin to top of homepage bulletin
+          </label>
+          <button
+            type="submit"
+            className="w-full px-4 py-2.5 rounded-md bg-accent text-accent-fg text-xs font-semibold cursor-pointer"
+          >
+            Publish Notice
+          </button>
+        </form>
+      </DrawerModal>
+    </WorkspaceShell>
   );
 }

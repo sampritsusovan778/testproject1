@@ -153,7 +153,7 @@ export const signupSchema = z.object({
   email: z.string().trim().email().max(160),
   password: z.string().min(8).max(128),
   division: z.string().trim().min(2).max(120),
-  role: z.enum(["TRAINEE", "TRAINER"]),
+  role: z.enum(["TRAINEE", "TRAINER", "ADMIN"]),
   designation: z.string().trim().max(120).optional(),
   qualifications: z.string().trim().max(240).optional(),
   experienceYears: z.coerce.number().int().min(0).max(60).optional(),

@@ -2,11 +2,18 @@ import { redirect } from "next/navigation";
 import { PortalHeader } from "@/components/PortalHeader";
 import { PortalFooter } from "@/components/PortalFooter";
 import { AdminDashboardClient } from "@/components/AdminDashboardClient";
+import { DbUnavailableState } from "@/components/ui/EmptyState";
 import { getSessionUser } from "@/lib/auth";
 import { getServerLocale } from "@/lib/i18n-server";
 import { getAdminAnalytics } from "@/lib/analytics";
 import { getCompetencyMappingData } from "@/lib/competency-mapping";
-import { prisma } from "@/lib/prisma";
+import {
+  formatDbError,
+  getDatabaseTargetHint,
+  isDbConnectionError,
+  logDbOfflineWarning,
+  prisma,
+} from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -17,36 +24,35 @@ export default async function AdminPage() {
   if (user.approvalStatus !== "APPROVED") redirect("/pending-approval");
   if (user.role !== "ADMIN") redirect(user.role === "TRAINER" ? "/trainer" : "/trainee");
 
-  const [analytics, mappingData, users, notices, certificates] = await Promise.all([
-    getAdminAnalytics(),
-    getCompetencyMappingData(),
-    prisma.user.findMany({
-      orderBy: [{ approvalStatus: "asc" }, { createdAt: "desc" }],
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        approvalStatus: true,
-        division: true,
-        createdAt: true,
-      },
-    }),
-    prisma.homepageNotice.findMany({
-      orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
-    }),
-    prisma.certificate.findMany({
-      orderBy: { issuedAt: "desc" },
-      include: {
-        trainee: { select: { name: true, division: true } },
-        course: { select: { titleEn: true } },
-      },
-    }),
-  ]);
+  try {
+    const [analytics, mappingData, users, notices, certificates] = await Promise.all([
+      getAdminAnalytics(),
+      getCompetencyMappingData(),
+      prisma.user.findMany({
+        orderBy: [{ approvalStatus: "asc" }, { createdAt: "desc" }],
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          approvalStatus: true,
+          division: true,
+          createdAt: true,
+        },
+      }),
+      prisma.homepageNotice.findMany({
+        orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
+      }),
+      prisma.certificate.findMany({
+        orderBy: { issuedAt: "desc" },
+        include: {
+          trainee: { select: { name: true, division: true } },
+          course: { select: { titleEn: true } },
+        },
+      }),
+    ]);
 
-  return (
-    <>
-      <PortalHeader locale={locale} user={user} />
+    return (
       <AdminDashboardClient
         locale={locale}
         adminName={user.name}
@@ -71,7 +77,24 @@ export default async function AdminPage() {
           courseTitleEn: c.course.titleEn,
         }))}
       />
-      <PortalFooter locale={locale} />
-    </>
-  );
+    );
+  } catch (err) {
+    if (isDbConnectionError(err)) {
+      const msg = formatDbError(err);
+      logDbOfflineWarning("admin", msg);
+      return (
+        <>
+          <PortalHeader locale={locale} user={user} />
+          <DbUnavailableState
+            locale={locale}
+            dbTarget={getDatabaseTargetHint()}
+            dbError={msg}
+            pageTitle="Admin Nodal Command"
+          />
+          <PortalFooter locale={locale} />
+        </>
+      );
+    }
+    throw err;
+  }
 }

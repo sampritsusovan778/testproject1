@@ -7,14 +7,6 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    // Explicitly reject any attempt to self-register as ADMIN
-    if (body?.role && String(body.role).toUpperCase() === "ADMIN") {
-      return NextResponse.json(
-        { error: "Admin self-registration is disabled. Contact MoES Nodal IT." },
-        { status: 403 }
-      );
-    }
-
     const parsed = signupSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -66,7 +58,7 @@ export async function POST(request: Request) {
             competencyBreakdownJson: {},
           },
         });
-      } else {
+      } else if (parsed.data.role === "TRAINER") {
         await tx.trainerProfile.create({
           data: {
             userId: user.id,

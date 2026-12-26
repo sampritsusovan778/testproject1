@@ -68,37 +68,37 @@ export function ResourceViewerModal({ resource, onClose }: ResourceViewerModalPr
   function FormatIcon() {
     switch (resource!.format) {
       case "VIDEO":
-        return <Video className="w-4 h-4 text-cyan-300" />;
+        return <Video className="w-4 h-4 text-[#c9a44c]" />;
       case "PPT":
-        return <Presentation className="w-4 h-4 text-amber-300" />;
+        return <Presentation className="w-4 h-4 text-[#c9a44c]" />;
       case "READING":
-        return <BookOpen className="w-4 h-4 text-emerald-300" />;
+        return <BookOpen className="w-4 h-4 text-[#6fd3a7]" />;
       case "LINK":
-        return <Globe className="w-4 h-4 text-sky-300" />;
+        return <Globe className="w-4 h-4 text-[#c9a44c]" />;
       default:
-        return <FileText className="w-4 h-4 text-cyan-200" />;
+        return <FileText className="w-4 h-4 text-[#c9a44c]" />;
     }
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={resource.title}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl max-h-[90vh] bg-white rounded-lg shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+        className="w-full max-w-5xl max-h-[90vh] bg-surface rounded-md shadow-2xl border border-edge flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-[#0b2545] text-white px-5 py-3.5 flex items-center justify-between gap-4 border-b-2 border-[#0e7490]">
+        <div className="bg-inverse text-ink-inverse px-5 py-3.5 flex items-center justify-between gap-4 border-b border-edge-strong">
           <div className="flex items-center gap-2.5 min-w-0">
             <FormatIcon />
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold truncate">{resource.title}</h3>
-              <p className="text-[11px] text-slate-300 flex items-center gap-2">
+              <p className="text-[11px] text-ink-inverse/80 flex items-center gap-2">
                 <span className="uppercase font-semibold">{resource.format}</span>
                 <span>·</span>
                 <span>{formatBytes(resource.fileSizeBytes)}</span>
@@ -112,7 +112,7 @@ export function ResourceViewerModal({ resource, onClose }: ResourceViewerModalPr
                 href={resource.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white/10 hover:bg-white/20 text-xs font-semibold text-ink-inverse transition-colors"
               >
                 <span>Open</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -122,7 +122,7 @@ export function ResourceViewerModal({ resource, onClose }: ResourceViewerModalPr
               type="button"
               onClick={onClose}
               aria-label="Close preview"
-              className="p-1.5 rounded hover:bg-white/15 text-slate-200 hover:text-white cursor-pointer"
+              className="p-1.5 rounded hover:bg-white/15 text-ink-inverse/90 hover:text-ink-inverse cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -130,19 +130,19 @@ export function ResourceViewerModal({ resource, onClose }: ResourceViewerModalPr
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6">
+        <div className="flex-1 overflow-y-auto bg-elevated p-4 sm:p-6">
           {resource.description && (
-            <p className="text-xs text-slate-600 mb-4 bg-white border border-slate-200 rounded-md px-3.5 py-2.5">
+            <p className="text-xs text-ink-secondary mb-4 bg-surface border border-edge rounded-md px-3.5 py-2.5">
               {resource.description}
             </p>
           )}
 
           {resource.format === "READING" || (!hasSafeUrl && resource.readingBody) ? (
-            <div className="bg-white border border-slate-200 rounded-lg p-6 text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">
+            <div className="bg-surface border border-edge rounded-md p-6 text-sm text-ink leading-relaxed whitespace-pre-wrap">
               {resource.readingBody || resource.description || "No reading text available."}
             </div>
           ) : ytEmbed ? (
-            <div className="aspect-video w-full bg-black rounded-lg overflow-hidden border border-slate-300">
+            <div className="aspect-video w-full bg-black rounded-md overflow-hidden border border-edge-strong">
               <iframe
                 src={ytEmbed}
                 title={resource.title}
@@ -152,7 +152,7 @@ export function ResourceViewerModal({ resource, onClose }: ResourceViewerModalPr
               />
             </div>
           ) : driveEmbed ? (
-            <div className="h-[68vh] w-full bg-white rounded-lg overflow-hidden border border-slate-300">
+            <div className="h-[68vh] w-full bg-surface rounded-md overflow-hidden border border-edge-strong">
               <iframe
                 src={driveEmbed}
                 title={resource.title}
@@ -164,12 +164,12 @@ export function ResourceViewerModal({ resource, onClose }: ResourceViewerModalPr
             <video
               controls
               src={resource.url}
-              className="w-full max-h-[65vh] rounded-lg bg-black border border-slate-300"
+              className="w-full max-h-[65vh] rounded-md bg-black border border-edge-strong"
             >
               Your browser does not support embedded video playback.
             </video>
           ) : isImage ? (
-            <div className="flex items-center justify-center bg-white border border-slate-200 rounded-lg p-4">
+            <div className="flex items-center justify-center bg-surface border border-edge rounded-md p-4">
               <img
                 src={resource.url}
                 alt={resource.title}
@@ -177,7 +177,7 @@ export function ResourceViewerModal({ resource, onClose }: ResourceViewerModalPr
               />
             </div>
           ) : isLocalHtml || isUploadedHtml ? (
-            <div className="h-[70vh] w-full bg-white rounded-lg overflow-hidden border border-slate-300">
+            <div className="h-[70vh] w-full bg-surface rounded-md overflow-hidden border border-edge-strong">
               <iframe
                 src={resource.url}
                 title={resource.title}
@@ -186,7 +186,7 @@ export function ResourceViewerModal({ resource, onClose }: ResourceViewerModalPr
               />
             </div>
           ) : isDirectPdf ? (
-            <div className="h-[70vh] w-full bg-white rounded-lg overflow-hidden border border-slate-300">
+            <div className="h-[70vh] w-full bg-surface rounded-md overflow-hidden border border-edge-strong">
               <iframe
                 src={resource.url}
                 title={resource.title}
@@ -194,19 +194,19 @@ export function ResourceViewerModal({ resource, onClose }: ResourceViewerModalPr
               />
             </div>
           ) : hasSafeUrl ? (
-            <div className="bg-white border border-slate-200 rounded-lg p-8 text-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-[#e0f2fe] text-[#0e7490] flex items-center justify-center mx-auto">
+            <div className="bg-surface border border-edge rounded-md p-8 text-center space-y-4">
+              <div className="w-12 h-12 rounded-full bg-accent-soft text-accent flex items-center justify-center mx-auto">
                 <ExternalLink className="w-6 h-6" />
               </div>
               <div className="space-y-1 max-w-lg mx-auto">
-                <h4 className="text-base font-bold text-[#0b2545]">
+                <h4 className="text-base font-bold text-ink">
                   External {resource.format} Resource
                 </h4>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-ink-secondary">
                   This institutional resource is hosted externally and may restrict inline iframe
                   embedding. Use the button below to open it securely in a new tab.
                 </p>
-                <p className="text-[11px] font-mono text-slate-500 break-all pt-1">
+                <p className="text-[11px] font-mono text-ink-muted break-all pt-1">
                   {resource.url}
                 </p>
               </div>
@@ -214,14 +214,14 @@ export function ResourceViewerModal({ resource, onClose }: ResourceViewerModalPr
                 href={resource.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-[#0b2545] hover:bg-[#133c6b] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-accent hover:bg-accent-hover text-accent-fg text-xs font-semibold"
               >
                 <span>Open Resource in New Tab</span>
                 <ExternalLink className="w-4 h-4" />
               </a>
             </div>
           ) : (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center text-xs text-red-800">
+            <div className="bg-status-err-bg border border-status-err-border rounded-md p-6 text-center text-xs text-status-err-fg">
               This resource URL is empty or blocked by the portal security policy.
             </div>
           )}

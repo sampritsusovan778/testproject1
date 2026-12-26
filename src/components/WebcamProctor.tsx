@@ -321,29 +321,29 @@ export function WebcamProctor({
 
   if (!enabled) {
     return (
-      <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-600 flex items-center gap-2">
-        <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" />
+      <div className="bg-elevated border border-edge rounded-md p-3 text-xs text-ink-secondary flex items-center gap-2">
+        <ShieldCheck className="w-4 h-4 text-ink-muted shrink-0" />
         <span>Proctoring is disabled for this assessment.</span>
       </div>
     );
   }
 
   return (
-    <div className="bg-white border border-[#dbe3ec] rounded-lg p-4 space-y-3 shadow-xs">
+    <div className="bg-surface border border-edge rounded-md p-4 space-y-3 shadow-xs">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-[#0e7490]" />
-          <span className="text-xs font-bold uppercase tracking-wider text-[#0b2545]">
+          <ShieldCheck className="w-4 h-4 text-accent" />
+          <span className="text-xs font-bold uppercase tracking-wider text-ink">
             Edge Integrity Proctor
           </span>
         </div>
         <span
           className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${
             violationCount >= maxViolations
-              ? "bg-red-50 text-red-700 border-red-200"
+              ? "bg-status-err-bg text-status-err-fg border-status-err-border"
               : violationCount > 0
-                ? "bg-amber-50 text-amber-800 border-amber-200"
-                : "bg-emerald-50 text-emerald-800 border-emerald-200"
+                ? "bg-status-warn-bg text-status-warn-fg border-status-warn-border"
+                : "bg-status-ok-bg text-status-ok-fg border-status-ok-border"
           }`}
         >
           Flags: {violationCount}/{maxViolations}
@@ -351,7 +351,7 @@ export function WebcamProctor({
       </div>
 
       {requireWebcam && (
-        <div className="relative rounded-md overflow-hidden bg-slate-900 aspect-[4/3] border border-slate-300 flex items-center justify-center">
+        <div className="relative rounded-md overflow-hidden bg-[#0e1110] aspect-[4/3] border border-edge-strong flex items-center justify-center">
           <video
             ref={videoRef}
             muted
@@ -361,18 +361,18 @@ export function WebcamProctor({
             }`}
           />
           {cameraState !== "ready" && (
-            <div className="text-center p-3 text-slate-300 space-y-1">
+            <div className="text-center p-3 text-ink-inverse/80 space-y-1">
               {cameraState === "unavailable" ? (
                 <>
-                  <CameraOff className="w-6 h-6 mx-auto text-amber-400" />
+                  <CameraOff className="w-6 h-6 mx-auto text-[#c9a44c]" />
                   <p className="text-[11px] font-semibold">Camera Unavailable</p>
-                  <p className="text-[10px] text-slate-400">
+                  <p className="text-[10px] text-ink-muted">
                     Tab &amp; clipboard checks active
                   </p>
                 </>
               ) : (
                 <>
-                  <Camera className="w-6 h-6 mx-auto text-cyan-400 animate-pulse" />
+                  <Camera className="w-6 h-6 mx-auto text-[#6fd3a7] animate-pulse" />
                   <p className="text-[11px]">Initializing local camera…</p>
                 </>
               )}
@@ -380,13 +380,13 @@ export function WebcamProctor({
           )}
           {cameraState === "ready" && (
             <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between text-[10px] font-semibold">
-              <span className="px-1.5 py-0.5 rounded bg-black/70 text-emerald-300">
+              <span className="px-1.5 py-0.5 rounded bg-black/70 text-[#6fd3a7]">
                 LOCAL ONLY · NO UPLOADS
               </span>
               {faceCount !== null && (
                 <span
                   className={`px-1.5 py-0.5 rounded bg-black/70 ${
-                    faceCount === 1 ? "text-cyan-200" : "text-amber-300"
+                    faceCount === 1 ? "text-[#6fd3a7]" : "text-[#c9a44c]"
                   }`}
                 >
                   Faces: {faceCount}
@@ -397,9 +397,9 @@ export function WebcamProctor({
         </div>
       )}
 
-      <p className="text-[11px] text-slate-500 leading-snug">
+      <p className="text-[11px] text-ink-muted leading-snug">
         Engine:{" "}
-        <span className="font-mono font-semibold text-slate-700">
+        <span className="font-mono font-semibold text-ink-secondary">
           {engine === "mediapipe"
             ? "MediaPipe On-Device"
             : engine === "native-face"
@@ -414,8 +414,8 @@ export function WebcamProctor({
       </p>
 
       {lastWarning && (
-        <div className="flex items-start gap-1.5 p-2 rounded bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
-          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-700" />
+        <div className="flex items-start gap-1.5 p-2 rounded bg-status-warn-bg border border-status-warn-border text-[11px] text-status-warn-fg">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-gold" />
           <span>{lastWarning}</span>
         </div>
       )}

@@ -2,9 +2,16 @@ import { notFound, redirect } from "next/navigation";
 import { PortalHeader } from "@/components/PortalHeader";
 import { PortalFooter } from "@/components/PortalFooter";
 import { AssessmentPlayerClient } from "@/components/AssessmentPlayerClient";
+import { DbUnavailableState } from "@/components/ui/EmptyState";
 import { getSessionUser } from "@/lib/auth";
 import { getServerLocale } from "@/lib/i18n-server";
-import { prisma } from "@/lib/prisma";
+import {
+  formatDbError,
+  getDatabaseTargetHint,
+  isDbConnectionError,
+  logDbOfflineWarning,
+  prisma,
+} from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -19,27 +26,49 @@ export default async function AssessmentDetailPage({
   if (!user) redirect("/login/trainee");
   if (user.approvalStatus !== "APPROVED") redirect("/pending-approval");
 
-  const [assessment, attemptsUsed] = await Promise.all([
-    prisma.assessment.findUnique({
-      where: { id },
-      include: {
-        questions: {
-          orderBy: { orderIndex: "asc" },
-          select: {
-            id: true,
-            orderIndex: true,
-            promptEn: true,
-            promptHi: true,
-            optionsEn: true,
-            optionsHi: true,
+  let assessment;
+  let attemptsUsed;
+  try {
+    [assessment, attemptsUsed] = await Promise.all([
+      prisma.assessment.findUnique({
+        where: { id },
+        include: {
+          questions: {
+            orderBy: { orderIndex: "asc" },
+            select: {
+              id: true,
+              orderIndex: true,
+              promptEn: true,
+              promptHi: true,
+              optionsEn: true,
+              optionsHi: true,
+            },
           },
         },
-      },
-    }),
-    prisma.submission.count({
-      where: { assessmentId: id, traineeId: user.id },
-    }),
-  ]);
+      }),
+      prisma.submission.count({
+        where: { assessmentId: id, traineeId: user.id },
+      }),
+    ]);
+  } catch (err) {
+    if (isDbConnectionError(err)) {
+      const msg = formatDbError(err);
+      logDbOfflineWarning("assessment", msg);
+      return (
+        <>
+          <PortalHeader locale={locale} user={user} />
+          <DbUnavailableState
+            locale={locale}
+            dbTarget={getDatabaseTargetHint()}
+            dbError={msg}
+            pageTitle="Assessment"
+          />
+          <PortalFooter locale={locale} />
+        </>
+      );
+    }
+    throw err;
+  }
 
   if (!assessment) notFound();
 

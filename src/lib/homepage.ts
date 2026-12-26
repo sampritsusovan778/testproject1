@@ -1,4 +1,4 @@
-import type { NoticeCategory } from "@prisma/client";
+import type { LibraryFormat, NoticeCategory } from "@prisma/client";
 import {
   formatDbError,
   getDatabaseTargetHint,
@@ -45,15 +45,36 @@ export interface FeaturedCourseDTO {
   trainer: {
     name: string;
     division: string;
+    avgRating: number;
+    ratingCount: number;
   };
   moduleCount: number;
   totalDurationMinutes: number;
+}
+
+export interface RecentResourceDTO {
+  id: string;
+  titleEn: string;
+  titleHi: string;
+  format: LibraryFormat;
+  createdAt: string;
+  competencyCode: string | null;
+  trainerName: string;
+  courseId: string | null;
+  courseTitleEn: string | null;
+}
+
+export interface HomepageDomainDTO {
+  domain: string;
+  courseCount: number;
 }
 
 export interface HomepagePayload {
   telemetry: HomepageTelemetry;
   notices: HomepageNoticeDTO[];
   featuredCourses: FeaturedCourseDTO[];
+  recentResources: RecentResourceDTO[];
+  domains: HomepageDomainDTO[];
   generatedAt: string;
   dbUnavailable?: boolean;
   dbError?: string;
@@ -69,6 +90,8 @@ export async function getHomepageData(): Promise<HomepagePayload> {
       libraryResources,
       rawNotices,
       rawFeaturedCourses,
+      rawRecentResources,
+      allCompetencies,
     ] = await Promise.all([
       prisma.course.count({ where: { isPublished: true } }),
       prisma.competency.count(),
@@ -102,6 +125,9 @@ export async function getHomepageData(): Promise<HomepagePayload> {
             select: {
               name: true,
               division: true,
+              trainerProfile: {
+                select: { avgRating: true, ratingCount: true },
+              },
             },
           },
           modules: {
@@ -111,6 +137,28 @@ export async function getHomepageData(): Promise<HomepagePayload> {
             },
           },
         },
+      }),
+      prisma.trainerLibraryResource.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 6,
+        select: {
+          id: true,
+          titleEn: true,
+          titleHi: true,
+          format: true,
+          createdAt: true,
+          courseId: true,
+          competency: { select: { code: true } },
+          trainer: { select: { name: true } },
+          course: { select: { titleEn: true, isPublished: true } },
+        },
+      }),
+      prisma.competency.findMany({
+        select: {
+          domain: true,
+          _count: { select: { courses: { where: { isPublished: true } } } },
+        },
+        orderBy: { domain: "asc" },
       }),
     ]);
 
@@ -135,10 +183,35 @@ export async function getHomepageData(): Promise<HomepagePayload> {
       difficulty: c.difficulty,
       updatedAt: c.updatedAt.toISOString(),
       competency: c.competency,
-      trainer: c.trainer,
+      trainer: {
+        name: c.trainer.name,
+        division: c.trainer.division,
+        avgRating: c.trainer.trainerProfile?.avgRating ?? 0,
+        ratingCount: c.trainer.trainerProfile?.ratingCount ?? 0,
+      },
       moduleCount: c.modules.length,
       totalDurationMinutes: c.modules.reduce((sum, m) => sum + m.durationMinutes, 0),
     }));
+
+    const recentResources: RecentResourceDTO[] = rawRecentResources.map((r) => ({
+      id: r.id,
+      titleEn: r.titleEn,
+      titleHi: r.titleHi,
+      format: r.format,
+      createdAt: r.createdAt.toISOString(),
+      competencyCode: r.competency?.code ?? null,
+      trainerName: r.trainer.name,
+      courseId: r.course?.isPublished ? r.courseId : null,
+      courseTitleEn: r.course?.isPublished ? r.course.titleEn : null,
+    }));
+
+    const domainCounts = new Map<string, number>();
+    for (const c of allCompetencies) {
+      domainCounts.set(c.domain, (domainCounts.get(c.domain) ?? 0) + c._count.courses);
+    }
+    const domains: HomepageDomainDTO[] = Array.from(domainCounts.entries()).map(
+      ([domain, courseCount]) => ({ domain, courseCount })
+    );
 
     return {
       telemetry: {
@@ -149,6 +222,8 @@ export async function getHomepageData(): Promise<HomepagePayload> {
       },
       notices,
       featuredCourses,
+      recentResources,
+      domains,
       generatedAt: new Date().toISOString(),
       dbUnavailable: false,
     };
@@ -165,6 +240,8 @@ export async function getHomepageData(): Promise<HomepagePayload> {
         },
         notices: [],
         featuredCourses: [],
+        recentResources: [],
+        domains: [],
         generatedAt: new Date().toISOString(),
         dbUnavailable: true,
         dbError: msg,

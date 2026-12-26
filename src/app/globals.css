@@ -1,46 +1,297 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+ * Midnight Academia Design Tokens
+ * Light Mode: Warm Ivory canvas, crisp white cards, Deep Forest Green, Muted Gold
+ * Dark Mode:  Deep Charcoal-Forest surfaces, Emerald Green, Muted Gold
+ * ============================================================================ */
+
+:root {
+  --bg-canvas: #f6f4ee;
+  --bg-surface: #ffffff;
+  --bg-elevated: #efece4;
+  --bg-subtle: #e7e2d6;
+  --bg-inverse: #141a17;
+  --text-inverse: #eceae3;
+
+  --text-primary: #1c211e;
+  --text-secondary: #444d47;
+  --text-muted: #5d6861;
+
+  --border-subtle: #ddd8cc;
+  --border-strong: #c5bfb0;
+
+  --accent: #164e3b;
+  --accent-hover: #0f3a2b;
+  --accent-soft: #e5efe9;
+  --accent-fg: #ffffff;
+
+  --gold: #9a7225;
+  --gold-soft: #f5efe0;
+  --gold-border: #d8c28c;
+
+  --ok-bg: #e7f2ec;
+  --ok-fg: #14533c;
+  --ok-border: #a7cbb8;
+
+  --warn-bg: #f8f1e1;
+  --warn-fg: #755314;
+  --warn-border: #dcc38a;
+
+  --err-bg: #f9ebe9;
+  --err-fg: #8c2627;
+  --err-border: #dfb3b0;
+
+  --info-bg: #eaeef0;
+  --info-fg: #26433a;
+  --info-border: #c5d1cc;
+}
+
+.dark {
+  --bg-canvas: #0e1110;
+  --bg-surface: #151b18;
+  --bg-elevated: #1c2420;
+  --bg-subtle: #232d28;
+  --bg-inverse: #1b241f;
+  --text-inverse: #eceae3;
+
+  --text-primary: #eceae3;
+  --text-secondary: #b7beb8;
+  --text-muted: #8f9a92;
+
+  --border-subtle: #28332e;
+  --border-strong: #37463f;
+
+  --accent: #2fa877;
+  --accent-hover: #3ec08b;
+  --accent-soft: #173026;
+  --accent-fg: #08140f;
+
+  --gold: #c9a44c;
+  --gold-soft: #282113;
+  --gold-border: #5c4b23;
+
+  --ok-bg: #142a21;
+  --ok-fg: #6fd3a7;
+  --ok-border: #24513f;
+
+  --warn-bg: #2a2212;
+  --warn-fg: #e2be6d;
+  --warn-border: #574520;
+
+  --err-bg: #2c191a;
+  --err-fg: #ec8b8d;
+  --err-border: #5b2e31;
+
+  --info-bg: #18231f;
+  --info-fg: #a4c9b9;
+  --info-border: #2d4239;
+}
+
 @theme inline {
-  --color-moes-navy: #0b2545;
-  --color-moes-navy-dark: #07192f;
-  --color-moes-navy-light: #133c6b;
-  --color-imd-teal: #0e7490;
-  --color-imd-teal-bright: #0891b2;
-  --color-imd-sky: #e0f2fe;
-  --color-saffron: #ff9933;
-  --color-india-green: #138808;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f4f7fa;
-  --color-border-subtle: #dbe3ec;
-  --font-sans: var(--font-inter), var(--font-devanagari), "Segoe UI", system-ui, -apple-system, sans-serif;
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-subtle: var(--bg-subtle);
+  --color-inverse: var(--bg-inverse);
+
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-ink-inverse: var(--text-inverse);
+
+  --color-edge: var(--border-subtle);
+  --color-edge-strong: var(--border-strong);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-border: var(--gold-border);
+
+  --color-status-ok-bg: var(--ok-bg);
+  --color-status-ok-fg: var(--ok-fg);
+  --color-status-ok-border: var(--ok-border);
+  --color-status-warn-bg: var(--warn-bg);
+  --color-status-warn-fg: var(--warn-fg);
+  --color-status-warn-border: var(--warn-border);
+  --color-status-err-bg: var(--err-bg);
+  --color-status-err-fg: var(--err-fg);
+  --color-status-err-border: var(--err-border);
+  --color-status-info-bg: var(--info-bg);
+  --color-status-info-fg: var(--info-fg);
+  --color-status-info-border: var(--info-border);
+
+  /* Backward-compatible semantic aliases */
+  --color-moes-navy: var(--bg-inverse);
+  --color-imd-teal: var(--accent);
+  --color-border-subtle: var(--border-subtle);
+
+  --font-sans: var(--font-inter), var(--font-devanagari), "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--font-newsreader), Georgia, "Times New Roman", var(--font-devanagari), serif;
 }
 
 html {
   scroll-behavior: smooth;
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
 }
 
 body {
-  background-color: #f4f7fa;
-  color: #0b2545;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   overflow-x: hidden;
+  text-rendering: optimizeLegibility;
 }
 
+h1, h2, .font-editorial {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+/* Understated Indian institutional hairline accent bar */
 .tricolor-strip {
-  height: 4px;
+  height: 3px;
   width: 100%;
   background: linear-gradient(
     90deg,
-    #ff9933 0% 33.333%,
-    #ffffff 33.333% 66.666%,
-    #138808 66.666% 100%
+    #c67d30 0% 33.333%,
+    #d6d2c8 33.333% 66.666%,
+    #2f7a53 66.666% 100%
   );
 }
 
+.dark .tricolor-strip {
+  background: linear-gradient(
+    90deg,
+    #b8732a 0% 33.333%,
+    #3b4640 33.333% 66.666%,
+    #2fa877 66.666% 100%
+  );
+}
+
+/* Flat matte academic panel (no gradients, no blur) */
+.hero-panel {
+  background-color: var(--bg-inverse);
+  color: var(--text-inverse);
+  border: 1px solid var(--border-strong);
+}
+
+/* Crisp flat editorial card surface */
+.card-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.card-interactive {
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.card-interactive:hover {
+  border-color: var(--accent);
+}
+
+/* Accessible focus rings */
 .focus-ring {
   outline: none;
 }
 
 .focus-ring:focus-visible {
-  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #0e7490;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Theme-aware skeleton shimmer */
+@keyframes vs-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--bg-elevated) 25%,
+    var(--bg-subtle) 50%,
+    var(--bg-elevated) 75%
+  );
+  background-size: 200% 100%;
+  animation: vs-shimmer 1.4s ease-in-out infinite;
+}
+
+.safe-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .card-interactive,
+  .skeleton-shimmer,
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Force light editorial print tokens on A4 certificates even in Dark Mode */
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  :root,
+  .dark {
+    --bg-canvas: #ffffff !important;
+    --bg-surface: #ffffff !important;
+    --bg-elevated: #f6f4ee !important;
+    --text-primary: #1c211e !important;
+    --text-secondary: #444d47 !important;
+    --text-muted: #5d6861 !important;
+    --border-subtle: #d4cec2 !important;
+    --accent: #164e3b !important;
+    --gold: #9a7225 !important;
+    --gold-soft: #f5efe0 !important;
+    --ok-bg: #e7f2ec !important;
+    --ok-fg: #14533c !important;
+    --ok-border: #a7cbb8 !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #1c211e !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .print-certificate-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }

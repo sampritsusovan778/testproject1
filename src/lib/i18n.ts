@@ -159,7 +159,7 @@ export const DICT: Record<Locale, Dictionary> = {
         "Approve faculty and trainee accounts, oversee division-wide competency heatmaps, manage homepage bulletins, and revoke credentials.",
       signInAction: "Sign In",
       registerAction: "Register",
-      adminNoSignup: "Provisioned by MoES Nodal IT only",
+      adminNoSignup: "Requires existing Nodal Admin approval",
     },
     notices: {
       heading: "Official Notice Bulletin",
@@ -273,7 +273,7 @@ export const DICT: Record<Locale, Dictionary> = {
         "संकाय और प्रशिक्षु खातों को स्वीकृत करें, प्रभाग-स्तरीय दक्षता हीटमैप देखें, होमपेज बुलेटिन प्रबंधित करें और प्रमाणपत्र निरस्त करें।",
       signInAction: "साइन इन",
       registerAction: "पंजीकरण करें",
-      adminNoSignup: "केवल MoES नोडल आईटी द्वारा प्रावधानित",
+      adminNoSignup: "मौजूदा नोडल प्रशासक की स्वीकृति आवश्यक",
     },
     notices: {
       heading: "आधिकारिक सूचना बुलेटिन",
