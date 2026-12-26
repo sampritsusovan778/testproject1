@@ -7,6 +7,7 @@ import { getSessionUser } from "@/lib/auth";
 import { getServerLocale } from "@/lib/i18n-server";
 import { getAdminAnalytics } from "@/lib/analytics";
 import { getCompetencyMappingData } from "@/lib/competency-mapping";
+import { evaluateValidityStatus } from "@/lib/vc-credentials";
 import {
   formatDbError,
   getDatabaseTargetHint,
@@ -66,16 +67,24 @@ export default async function AdminPage() {
           ...n,
           createdAt: n.createdAt.toISOString(),
         }))}
-        initialCertificates={certificates.map((c) => ({
-          id: c.id,
-          code: c.code,
-          scorePct: c.scorePct,
-          issuedAt: c.issuedAt.toISOString(),
-          revokedAt: c.revokedAt?.toISOString() ?? null,
-          traineeName: c.trainee.name,
-          division: c.trainee.division,
-          courseTitleEn: c.course.titleEn,
-        }))}
+        initialCertificates={certificates.map((c) => {
+          const validity = evaluateValidityStatus({
+            issuedAt: c.issuedAt,
+            revokedAt: c.revokedAt,
+          });
+          return {
+            id: c.id,
+            code: c.code,
+            scorePct: c.scorePct,
+            issuedAt: c.issuedAt.toISOString(),
+            revokedAt: c.revokedAt?.toISOString() ?? null,
+            validUntil: validity.validUntil?.toISOString() ?? null,
+            validityStatus: validity.status,
+            traineeName: c.trainee.name,
+            division: c.trainee.division,
+            courseTitleEn: c.course.titleEn,
+          };
+        })}
       />
     );
   } catch (err) {

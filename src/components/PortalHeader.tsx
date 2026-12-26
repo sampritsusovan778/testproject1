@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  Search,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -54,7 +53,6 @@ export function PortalHeader({ locale, user }: PortalHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [switchingLocale, setSwitchingLocale] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [navQuery, setNavQuery] = useState("");
 
   async function toggleLocale() {
     const nextLocale: Locale = locale === "en" ? "hi" : "en";
@@ -81,12 +79,6 @@ export function PortalHeader({ locale, user }: PortalHeaderProps) {
     } finally {
       setLoggingOut(false);
     }
-  }
-
-  function handleNavSearch(e: FormEvent) {
-    e.preventDefault();
-    const q = navQuery.trim();
-    router.push(q ? `/courses?q=${encodeURIComponent(q)}` : "/courses");
   }
 
   const isApproved = user?.approvalStatus === "APPROVED";
@@ -148,44 +140,20 @@ export function PortalHeader({ locale, user }: PortalHeaderProps) {
             </div>
           </Link>
 
-          <form
-            onSubmit={handleNavSearch}
-            className="hidden md:flex flex-1 max-w-sm items-center relative"
-            role="search"
-          >
-            <Search className="w-4 h-4 text-ink-muted absolute left-3 pointer-events-none" />
-            <input
-              type="search"
-              value={navQuery}
-              onChange={(e) => setNavQuery(e.target.value)}
-              placeholder={
-                locale === "hi"
-                  ? "पाठ्यक्रम या दक्षता खोजें…"
-                  : "Search courses, radar, cyclone…"
-              }
-              aria-label="Search courses"
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-md bg-canvas border border-edge text-ink placeholder:text-ink-muted focus:border-accent"
-            />
-          </form>
-
           <nav className="hidden lg:flex items-center gap-1 shrink-0" aria-label="Primary navigation">
-            <Link
-              href="/courses"
-              aria-current={pathname?.startsWith("/courses") ? "page" : undefined}
-              className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                pathname?.startsWith("/courses")
-                  ? "bg-accent-soft text-accent font-semibold"
-                  : "text-ink-secondary hover:text-ink hover:bg-elevated"
-              }`}
-            >
-              {dict.nav.courses}
-            </Link>
-            <Link
-              href="/#notices"
-              className="px-3 py-2 text-sm font-medium text-ink-secondary hover:text-ink hover:bg-elevated rounded-md transition-colors"
-            >
-              {dict.nav.notices}
-            </Link>
+            {isApproved && (
+              <Link
+                href="/courses"
+                aria-current={pathname?.startsWith("/courses") ? "page" : undefined}
+                className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                  pathname?.startsWith("/courses")
+                    ? "bg-accent-soft text-accent font-semibold"
+                    : "text-ink-secondary hover:text-ink hover:bg-elevated"
+                }`}
+              >
+                {dict.nav.courses}
+              </Link>
+            )}
             <Link
               href="/verify"
               aria-current={pathname?.startsWith("/verify") ? "page" : undefined}
@@ -274,28 +242,10 @@ export function PortalHeader({ locale, user }: PortalHeaderProps) {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="lg:hidden border-t border-edge bg-surface px-4 py-4 space-y-3">
-          <form onSubmit={handleNavSearch} className="flex gap-2">
-            <input
-              type="search"
-              value={navQuery}
-              onChange={(e) => setNavQuery(e.target.value)}
-              placeholder={locale === "hi" ? "पाठ्यक्रम खोजें…" : "Search courses…"}
-              className="flex-1 px-3 py-2 text-sm bg-canvas border border-edge rounded-md text-ink"
-            />
-            <button
-              type="submit"
-              onClick={() => setMobileOpen(false)}
-              className="px-4 py-2 rounded-md bg-accent text-accent-fg text-sm font-semibold"
-            >
-              Go
-            </button>
-          </form>
-
           <div className="space-y-1">
             {[
               { href: "/", label: dict.nav.home },
-              { href: "/courses", label: dict.nav.courses },
-              { href: "/#notices", label: dict.nav.notices },
+              ...(isApproved ? [{ href: "/courses", label: dict.nav.courses }] : []),
               { href: "/verify", label: dict.nav.verify },
             ].map((item) => (
               <Link

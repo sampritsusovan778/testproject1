@@ -6,6 +6,10 @@ import { PortalFooter } from "@/components/PortalFooter";
 import { CertificatePrintClient } from "@/components/CertificatePrintClient";
 import { DbUnavailableState } from "@/components/ui/EmptyState";
 import { getCertificateByCode } from "@/lib/certificates";
+import {
+  evaluateValidityStatus,
+  signCertificateCredential,
+} from "@/lib/vc-credentials";
 import { getSessionUser } from "@/lib/auth";
 import { getServerLocale } from "@/lib/i18n-server";
 import {
@@ -52,6 +56,22 @@ export default async function CertificateDetailPage({
 
   if (!cert) notFound();
 
+  const validity = evaluateValidityStatus({
+    issuedAt: cert.issuedAt,
+    revokedAt: cert.revokedAt,
+  });
+  const signedVc = signCertificateCredential({
+    code: cert.code,
+    scorePct: cert.scorePct,
+    issuedAt: cert.issuedAt,
+    revokedAt: cert.revokedAt,
+    holderName: cert.trainee.name,
+    role: cert.trainee.traineeProfile?.designation ?? "IMD Personnel",
+    division: cert.trainee.division,
+    courseTitle: cert.course.titleEn,
+    competencyCodes: [cert.course.competency.code],
+  });
+
   const baseUrl =
     process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
     "https://vidyasathi.imd.gov.in";
@@ -69,7 +89,15 @@ export default async function CertificateDetailPage({
       </div>
 
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 print:p-0 print:max-w-none space-y-5 print:space-y-0">
-        <CertificatePrintClient code={cert.code} />
+        <CertificatePrintClient
+          code={cert.code}
+          validityStatus={validity.status}
+          validUntilLabel={
+            validity.validUntil ? formatDate(validity.validUntil, locale) : null
+          }
+          daysRemaining={validity.daysRemaining}
+          algorithm={signedVc.proof.alg}
+        />
 
         <article className="print-certificate-sheet bg-surface border-[6px] border-edge-strong rounded-md print:rounded-none shadow-lg overflow-hidden">
           <div className="tricolor-strip" />
@@ -146,7 +174,7 @@ export default async function CertificateDetailPage({
 
             {/* Footer Metadata + QR */}
             <div className="flex flex-wrap items-end justify-between gap-6 pt-1">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-xs">
                 <div>
                   <p className="uppercase text-[10px] font-bold tracking-wider text-ink-muted">
                     Assessment Score
@@ -161,6 +189,16 @@ export default async function CertificateDetailPage({
                   </p>
                   <p className="text-sm font-bold text-ink mt-1.5 tabular-nums">
                     {formatDate(cert.issuedAt, locale)}
+                  </p>
+                </div>
+                <div>
+                  <p className="uppercase text-[10px] font-bold tracking-wider text-ink-muted">
+                    Valid Until
+                  </p>
+                  <p className="text-sm font-bold text-ink mt-1.5 tabular-nums">
+                    {validity.validUntil
+                      ? formatDate(validity.validUntil, locale)
+                      : "Perpetual"}
                   </p>
                 </div>
                 <div>

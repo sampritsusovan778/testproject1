@@ -1,41 +1,21 @@
 import { PortalHeader } from "@/components/PortalHeader";
 import { PortalFooter } from "@/components/PortalFooter";
 import { HomepageClient } from "@/components/HomepageClient";
-import { DbStatusBanner } from "@/components/ui/EmptyState";
-import { getHomepageData } from "@/lib/homepage";
 import { getSessionUser } from "@/lib/auth";
 import { getServerLocale } from "@/lib/i18n-server";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string }>;
-}) {
-  const [data, locale, user, sp] = await Promise.all([
-    getHomepageData(),
+export default async function HomePage() {
+  const [locale, user] = await Promise.all([
     getServerLocale(),
     getSessionUser(),
-    searchParams,
   ]);
 
   return (
     <>
       <PortalHeader locale={locale} user={user} />
-      {data.dbUnavailable && (
-        <DbStatusBanner
-          locale={locale}
-          dbTarget={data.dbTarget}
-          dbError={data.dbError}
-        />
-      )}
-      <HomepageClient
-        data={data}
-        locale={locale}
-        user={user}
-        initialQuery={typeof sp?.q === "string" ? sp.q : ""}
-      />
+      <HomepageClient locale={locale} user={user} />
       <PortalFooter locale={locale} />
     </>
   );

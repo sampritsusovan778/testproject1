@@ -54,6 +54,8 @@ interface AdminCertRow {
   scorePct: number;
   issuedAt: string;
   revokedAt: string | null;
+  validUntil?: string | null;
+  validityStatus?: "VALID" | "EXPIRING_SOON" | "EXPIRED" | "REVOKED";
   traineeName: string;
   division: string;
   courseTitleEn: string;
@@ -76,7 +78,13 @@ interface AdminDashboardClientProps {
     enrollments: { total: number; completed: number; avgProgressPct: number };
     baseline: { completed: number; totalTrainees: number };
     integrity: { total: number; clean: number; flagged: number; autoSubmitted: number };
-    certificates: { valid: number; revoked: number; total: number };
+    certificates: {
+      valid: number;
+      expiringSoon: number;
+      expired: number;
+      revoked: number;
+      total: number;
+    };
     feedback: { avgRating: number; total: number };
     libraryResources: number;
     notices: number;
@@ -368,12 +376,12 @@ export function AdminDashboardClient({
               </p>
             </div>
             <div className="card-surface rounded-md p-4 border-t-4 border-t-gold">
-              <p className="text-[11px] font-bold uppercase text-ink-muted">Integrity Clean</p>
+              <p className="text-[11px] font-bold uppercase text-ink-muted">Credentials</p>
               <p className="text-2xl font-extrabold text-ink tabular-nums mt-1">
-                {analytics.integrity.clean}/{analytics.integrity.total}
+                {analytics.certificates.valid}
               </p>
               <p className="text-[11px] text-ink-muted mt-0.5 tabular-nums">
-                {analytics.integrity.flagged} flagged · {analytics.integrity.autoSubmitted} auto
+                {analytics.certificates.expiringSoon} expiring · {analytics.certificates.expired} expired · {analytics.certificates.revoked} revoked
               </p>
             </div>
           </div>
@@ -662,8 +670,19 @@ export function AdminDashboardClient({
       {/* CERTIFICATES */}
       {activeTab === "certificates" && (
         <div className="card-surface rounded-md overflow-hidden">
-          <div className="px-5 py-4 border-b border-edge">
-            <h2 className="text-base font-bold text-ink">Issued Credential Registry</h2>
+          <div className="px-5 py-4 border-b border-edge flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-ink">Issued Credential Registry</h2>
+              <p className="text-xs text-ink-muted tabular-nums mt-0.5">
+                {analytics.certificates.valid} active · {analytics.certificates.expiringSoon} expiring soon · {analytics.certificates.expired} expired · {analytics.certificates.revoked} revoked
+              </p>
+            </div>
+            <Link
+              href="/verify"
+              className="text-xs font-semibold text-accent hover:underline"
+            >
+              Offline Verifier →
+            </Link>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
@@ -673,6 +692,7 @@ export function AdminDashboardClient({
                   <th className="text-left px-4 py-3 font-bold">Recipient</th>
                   <th className="text-left px-4 py-3 font-bold">Course</th>
                   <th className="text-center px-3 py-3 font-bold">Score</th>
+                  <th className="text-center px-3 py-3 font-bold">Valid Until</th>
                   <th className="text-center px-3 py-3 font-bold">Status</th>
                   <th className="text-right px-4 py-3 font-bold">Actions</th>
                 </tr>
@@ -693,10 +713,25 @@ export function AdminDashboardClient({
                     <td className="px-3 py-3 text-center font-bold tabular-nums">
                       {cert.scorePct.toFixed(1)}%
                     </td>
+                    <td className="px-3 py-3 text-center text-ink-muted tabular-nums whitespace-nowrap">
+                      {cert.validUntil ? formatDate(cert.validUntil, locale) : "—"}
+                    </td>
                     <td className="px-3 py-3 text-center">
-                      <StatusBadge status={cert.revokedAt ? "REVOKED" : "VALID"} />
+                      <StatusBadge
+                        status={
+                          cert.revokedAt
+                            ? "REVOKED"
+                            : cert.validityStatus ?? "VALID"
+                        }
+                      />
                     </td>
                     <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                      <a
+                        href={`/api/certificates/${encodeURIComponent(cert.code)}?download=1`}
+                        className="text-ink-secondary font-semibold hover:text-ink hover:underline"
+                      >
+                        JSON
+                      </a>
                       <Link
                         href={`/certificates/${cert.code}`}
                         className="text-accent font-semibold hover:underline"

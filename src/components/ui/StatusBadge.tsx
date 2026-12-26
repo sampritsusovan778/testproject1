@@ -3,6 +3,9 @@ type BadgeTone =
   | "PENDING"
   | "REJECTED"
   | "REVOKED"
+  | "EXPIRED"
+  | "EXPIRING_SOON"
+  | "TAMPERED"
   | "VALID"
   | "CLEAN"
   | "FLAGGED"
@@ -41,7 +44,10 @@ const STYLE_MAP: Record<BadgeTone, string> = {
   NEEDS_FOCUS: "bg-status-warn-bg text-status-warn-fg border-status-warn-border",
   BASELINE: "bg-gold-soft text-gold border-gold-border",
   REVOKED: "bg-status-warn-bg text-status-warn-fg border-status-warn-border",
+  EXPIRING_SOON: "bg-status-warn-bg text-status-warn-fg border-status-warn-border",
 
+  EXPIRED: "bg-status-err-bg text-status-err-fg border-status-err-border",
+  TAMPERED: "bg-status-err-bg text-status-err-fg border-status-err-border",
   REJECTED: "bg-status-err-bg text-status-err-fg border-status-err-border",
   AUTO_SUBMITTED: "bg-status-err-bg text-status-err-fg border-status-err-border",
 

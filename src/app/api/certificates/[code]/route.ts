@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import {
+  evaluateValidityStatus,
+  signCertificateCredential,
+  verifyCredentialSignature,
+} from "@/lib/vc-credentials";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ code: string }> }
 ) {
   try {
@@ -57,21 +62,64 @@ export async function GET(
       );
     }
 
+    const designation = cert.trainee.traineeProfile?.designation ?? "IMD Personnel";
+    const credential = signCertificateCredential({
+      code: cert.code,
+      scorePct: cert.scorePct,
+      issuedAt: cert.issuedAt,
+      revokedAt: cert.revokedAt,
+      holderName: cert.trainee.name,
+      role: designation,
+      division: cert.trainee.division,
+      courseTitle: cert.course.titleEn,
+      competencyCodes: [cert.course.competency.code],
+    });
+
+    const verification = verifyCredentialSignature(credential);
+    const validity = evaluateValidityStatus({
+      issuedAt: cert.issuedAt,
+      revokedAt: cert.revokedAt,
+    });
+
+    const url = new URL(request.url);
+    if (url.searchParams.get("download") === "1") {
+      const safeName = cert.code.replace(/[^A-Z0-9_-]/g, "");
+      return new NextResponse(JSON.stringify(credential, null, 2), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/vc+json; charset=utf-8",
+          "Content-Disposition": `attachment; filename="${safeName}.vc.json"`,
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
     return NextResponse.json(
       {
         certificate: {
           code: cert.code,
-          status: cert.revokedAt ? "REVOKED" : "VALID",
+          status: cert.revokedAt
+            ? "REVOKED"
+            : validity.status === "EXPIRED"
+              ? "EXPIRED"
+              : "VALID",
+          revocationStatus: cert.revokedAt ? "REVOKED" : "ACTIVE",
+          validityStatus: validity.status,
+          validUntil: validity.validUntil?.toISOString() ?? null,
+          daysRemaining: validity.daysRemaining,
+          signatureStatus: verification.status,
           scorePct: cert.scorePct,
           issuedAt: cert.issuedAt.toISOString(),
           revokedAt: cert.revokedAt?.toISOString() ?? null,
           recipient: {
             name: cert.trainee.name,
             division: cert.trainee.division,
-            designation: cert.trainee.traineeProfile?.designation ?? "IMD Personnel",
+            designation,
           },
           course: cert.course,
         },
+        credential,
+        verification,
       },
       { headers: { "Cache-Control": "no-store" } }
     );

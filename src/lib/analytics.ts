@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
 import { parseCompetencyBreakdown } from "./competency";
+import { evaluateValidityStatus } from "./vc-credentials";
 
 export interface HeatmapRow {
   division: string;
@@ -14,8 +15,7 @@ export async function getAdminAnalytics() {
     draftCourses,
     enrollments,
     submissions,
-    certificatesValid,
-    certificatesRevoked,
+    certificatesRaw,
     feedbackAgg,
     libraryCount,
     competencies,
@@ -35,8 +35,9 @@ export async function getAdminAnalytics() {
       by: ["proctoringStatus"],
       _count: { id: true },
     }),
-    prisma.certificate.count({ where: { revokedAt: null } }),
-    prisma.certificate.count({ where: { revokedAt: { not: null } } }),
+    prisma.certificate.findMany({
+      select: { issuedAt: true, revokedAt: true },
+    }),
     prisma.feedback.aggregate({
       _avg: { rating: true },
       _count: { id: true },
@@ -141,12 +142,46 @@ export async function getAdminAnalytics() {
           sampleSize,
         };
       }
-      return {
+      let certificatesValid = 0;
+  let certificatesExpiringSoon = 0;
+  let certificatesExpired = 0;
+  let certificatesRevoked = 0;
+  for (const cert of certificatesRaw) {
+    const { status } = evaluateValidityStatus({
+      issuedAt: cert.issuedAt,
+      revokedAt: cert.revokedAt,
+    });
+    if (status === "REVOKED") certificatesRevoked += 1;
+    else if (status === "EXPIRED") certificatesExpired += 1;
+    else if (status === "EXPIRING_SOON") {
+      certificatesValid += 1;
+      certificatesExpiringSoon += 1;
+    } else certificatesValid += 1;
+  }
+
+  return {
         division,
         traineeCount: bucket.traineeCount,
         cells,
       };
     });
+
+  let certificatesValid = 0;
+  let certificatesExpiringSoon = 0;
+  let certificatesExpired = 0;
+  let certificatesRevoked = 0;
+  for (const cert of certificatesRaw) {
+    const { status } = evaluateValidityStatus({
+      issuedAt: cert.issuedAt,
+      revokedAt: cert.revokedAt,
+    });
+    if (status === "REVOKED") certificatesRevoked += 1;
+    else if (status === "EXPIRED") certificatesExpired += 1;
+    else if (status === "EXPIRING_SOON") {
+      certificatesValid += 1;
+      certificatesExpiringSoon += 1;
+    } else certificatesValid += 1;
+  }
 
   return {
     users: userSummary,
@@ -167,8 +202,10 @@ export async function getAdminAnalytics() {
     integrity,
     certificates: {
       valid: certificatesValid,
+      expiringSoon: certificatesExpiringSoon,
+      expired: certificatesExpired,
       revoked: certificatesRevoked,
-      total: certificatesValid + certificatesRevoked,
+      total: certificatesRaw.length,
     },
     feedback: {
       avgRating: Number((feedbackAgg._avg.rating ?? 0).toFixed(2)),
